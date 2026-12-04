@@ -1,0 +1,133 @@
+[
+  {
+    "id": 33884891,
+    "fullName": "apache/airflow",
+    "owner": "apache",
+    "name": "airflow",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/47359?v=4",
+    "description": "Apache Airflow - A platform to programmatically author, schedule, and monitor workflows",
+    "stars": 47842,
+    "language": "Python",
+    "topics": [
+      "airflow",
+      "apache",
+      "apache-airflow",
+      "automation",
+      "dag",
+      "data-engineering",
+      "data-integration",
+      "data-orchestrator"
+    ],
+    "goodFirstIssues": 91,
+    "url": "https://github.com/apache/airflow",
+    "pushedAt": "2026-12-04T13:43:00Z"
+  },
+  {
+    "id": 710601088,
+    "fullName": "crewAIInc/crewAI",
+    "owner": "crewAIInc",
+    "name": "crewAI",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/170677839?v=4",
+    "description": "Framework for orchestrating role-playing, autonomous AI agents. By fostering collaborative intelligence, CrewAI empowers agents to work together seamlessly, tackling complex tasks.",
+    "stars": 61500,
+    "language": "Python",
+    "topics": [
+      "agents",
+      "ai",
+      "ai-agents",
+      "aiagentframework",
+      "llms"
+    ],
+    "goodFirstIssues": 8,
+    "url": "https://github.com/crewAIInc/crewAI",
+    "pushedAt": "2026-12-04T12:23:12Z"
+  },
+  {
+    "id": 382496361,
+    "fullName": "louislam/uptime-kuma",
+    "owner": "louislam",
+    "name": "uptime-kuma",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/1336778?v=4",
+    "description": "A fancy self-hosted monitoring tool",
+    "stars": 95196,
+    "language": "JavaScript",
+    "topics": [
+      "docker",
+      "monitor",
+      "monitoring",
+      "responsive",
+      "self-hosted",
+      "selfhosted",
+      "single-page-app",
+      "socket-io"
+    ],
+    "goodFirstIssues": 9,
+    "url": "https://github.com/louislam/uptime-kuma",
+    "pushedAt": "2026-12-04T08:16:33Z"
+  },
+  {
+    "id": 542284380,
+    "fullName": "usebruno/bruno",
+    "owner": "usebruno",
+    "name": "bruno",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/114530840?v=4",
+    "description": "Opensource IDE For Exploring and Testing API's (lightweight alternative to Postman/Insomnia)",
+    "stars": 48728,
+    "language": "JavaScript",
+    "topics": [
+      "api-client",
+      "api-testing",
+      "automation",
+      "developer-tools",
+      "git",
+      "graphql-client",
+      "http-client",
+      "javascript"
+    ],
+    "goodFirstIssues": 15,
+    "url": "https://github.com/usebruno/bruno",
+    "pushedAt": "2026-12-04T12:41:56Z"
+  },
+  {
+    "id": 231283452,
+    "fullName": "excalidraw/excalidraw",
+    "owner": "excalidraw",
+    "name": "excalidraw",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/59452120?v=4",
+    "description": "Virtual whiteboard for sketching hand-drawn like diagrams",
+    "stars": 136893,
+    "language": "TypeScript",
+    "topics": [
+      "canvas",
+      "collaboration",
+      "diagrams",
+      "drawing",
+      "hacktoberfest",
+      "productivity",
+      "whiteboard"
+    ],
+    "goodFirstIssues": 25,
+    "url": "https://github.com/excalidraw/excalidraw",
+    "pushedAt": "2026-12-04T11:41:31Z"
+  },
+  {
+    "id": 1213225,
+    "fullName": "highlightjs/highlight.js",
+    "owner": "highlightjs",
+    "name": "highlight.js",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/9039821?v=4",
+    "description": "JavaScript syntax highlighter with language auto-detection and zero dependencies.",
+    "stars": 25027,
+    "language": "JavaScript",
+    "topics": [
+      "highlighting",
+      "javascript",
+      "language-grammars",
+      "syntax-highlighter",
+      "syntax-highlighting"
+    ],
+    "goodFirstIssues": 14,
+    "url": "https://github.com/highlightjs/highlight.js",
+    "pushedAt": "2026-11-11T08:49:44Z"
+  }
+]

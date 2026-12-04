@@ -1,0 +1,565 @@
+[
+  {
+    "id": 6793558451,
+    "key": "repowise-dev/repowise#6872",
+    "owner": "repowise-dev",
+    "repo": "repowise",
+    "number": 6872,
+    "title": "[Bug] Kotlin catch prep leaves the trailing comma when the parentheses hold a `)` in a string or a block comment follows the comma",
+    "url": "https://github.com/repowise-dev/repowise/issues/6872",
+    "body": "**Summary**\n\n`prepare_kotlin_source` blanks the trailing comma in `catch (e: E,)` so tree-sitter-kotlin keeps the enclosing class. It misses two shapes: a string holding `)` inside the catch's parentheses, and a `/* */` comment after the comma.\n\n`packages/core/src/repowise/core/ingestion/lang_helpers/source_prep.py:167-174`\n\n```python\nclose = _close_paren_of(source, match.end() - 1)\n...\ncomma = _KOTLIN_TRAILING_COMMA_RE.search(inner)\n```\n\n**Mechanism**\n\n- `_close_paren_of` (`:394`) counts every `(` and `)`, strings included, so `@Suppress(\")\")` ends the parameter list early and the comma is outside `inner`.\n- `_KOTLIN_TRAILING_COMMA_RE` (`:149`) allows only whitespace and `//` comments after the comma, so `, /* why */)` never matches.\n- `_KOTLIN_CATCH_RE` (`:144`) already tokenizes strings and comments, and the paren scan can reuse it.\n\n**Repro**\n\n```python\nfrom repowise.core.ingestion.lang_helpers.source_prep import prepare_kotlin_source\nfor src in (b'catch (e: Exception,) {}', b'catch (@Suppress(\")\") e: Exception,) {}', b'catch (e: Exception, /* why */) {}'):\n    print(src.decode(), \" -> \", prepare_kotlin_source(src).decode())\n```\n\n```\ncatch (e: Exception,) {}  ->  catch (e: Exception ) {}\ncatch (@Suppress(\")\") e: Exception,) {}  ->  catch (@Suppress(\")\") e: Exception,) {}\ncatch (e: Exception, /* why */) {}  ->  catch (e: Exception, /* why */) {}\n```\n\n**Impact**\n\nIn a file with either shape, every method after the catch is indexed as a top-level function and loses its class",
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a"
+      },
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      }
+    ],
+    "comments": 0,
+    "createdAt": "2026-12-04T13:51:27Z",
+    "updatedAt": "2026-12-04T13:51:27Z",
+    "repoStars": 8499,
+    "repoLanguage": "Python",
+    "repoDescription": "Codebase intelligence for AI and humans: code health scores, auto-generated docs, git analytics, dead code detection, and architectural decisions via MCP.",
+    "repoTopics": [
+      "ai",
+      "code-complexity",
+      "code-health",
+      "code-intelligence",
+      "code-quality",
+      "dead-code",
+      "developer-tools",
+      "documentation"
+    ]
+  },
+  {
+    "id": 6793557690,
+    "key": "repowise-dev/repowise#6871",
+    "owner": "repowise-dev",
+    "repo": "repowise",
+    "number": 6871,
+    "title": "[Bug] On Windows, a decision drawn from an ADR stores its file as `docs\\adr\\0060.md`",
+    "url": "https://github.com/repowise-dev/repowise/issues/6871",
+    "body": "**Summary**\n\n`DecisionExtractor` turns an ADR's path into a repo-relative string with `str()`, so on Windows `evidence_file` holds backslashes, while the paths the indexer stores elsewhere are posix. `tests/unit/cli/test_update_adr_rescan.py::test_rescan_finds_changed_adr_beyond_discovery_cap` fails on Windows because of it.\n\n`packages/core/src/repowise/core/analysis/decisions/extractor.py:909-914`\n\n```python\ndef _rel_path(self, path: Path) -> str:\n    try:\n        return str(path.relative_to(self._repo_path))\n```\n\n**Mechanism**\n\n- `_read_adr` (`:515`) feeds `_rel_path` to `_parse_adr` and the LLM fallback, which set `evidence_file` (`:569`, `:532`). `_iter_walked_files` (`:907`) uses it for inline markers too.\n- Precedent: `find_adr_files` builds its paths with `.as_posix()` (`adr.py:96`).\n\n**Repro**\n\nOn main, Windows:\n\n```\nuv run pytest tests/unit/cli/test_update_adr_rescan.py -q\nE   AssertionError: assert ['docs\\\\adr\\\\0060.md'] == ['docs/adr/0060.md']\nFAILED tests/unit/cli/test_update_adr_rescan.py::test_rescan_finds_changed_adr_beyond_discovery_cap\n1 failed, 8 passed\n```\n\n**Impact**\n\nOn Windows, ADR and marker decisions point at a path no other table uses, so lookups by file path miss them. Linux CI never sees it.\n\n**Done looks like**\n\n- `_rel_path` returns `.as_posix()` in both branches.\n- Must not change: paths that are already posix, the outside-repo fallback.\n- First issue: one function, and an existing test shows it.\n\n**Tests**\n\nThe failing test above passes on Windo",
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a"
+      },
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      }
+    ],
+    "comments": 0,
+    "createdAt": "2026-12-04T13:51:25Z",
+    "updatedAt": "2026-12-04T13:51:25Z",
+    "repoStars": 8499,
+    "repoLanguage": "Python",
+    "repoDescription": "Codebase intelligence for AI and humans: code health scores, auto-generated docs, git analytics, dead code detection, and architectural decisions via MCP.",
+    "repoTopics": [
+      "ai",
+      "code-complexity",
+      "code-health",
+      "code-intelligence",
+      "code-quality",
+      "dead-code",
+      "developer-tools",
+      "documentation"
+    ]
+  },
+  {
+    "id": 6477777195,
+    "key": "canonical/cloud-init#7249",
+    "owner": "canonical",
+    "repo": "cloud-init",
+    "number": 7249,
+    "title": "[enhancement]: ca_cert support for multiple distributions",
+    "url": "https://github.com/canonical/cloud-init/issues/7249",
+    "body": "# Enhancement\n\nIn PR https://github.com/canonical/cloud-init/pull/7201.\n\nThere is a unittest which strictly asserts that [cloudinit.config.cc_ca_certs](https://docs.cloud-init.io/en/latest/reference/modules.html#ca-certificates) is unsupported on multiple-distributions as the config module does not declare specific support for all distributions. The source of this drift in support could be intentional or an oversight in prior development as new distributions have been added to cloud-init.\n\nIf an individual is beginning to work on support for a given distribution make a comment on this issue or open a PR as you get to work. Earliest author will be preferred in the case of duplicate work.\n\nMany thanks for the contributions!!!  If a distribution checkbox is clicked, it's already been solved or confirmed unsupported\n\nList of ca_certs unsupported distributions:\n- [ ] OpenCloudOS \n- [ ] TencentOS\n- [ ] arch\n- [ ] cos\n- [ ] dragonfly\n- [ ] eurolinux\n- [ ] freebsd\n- [ ] gentoo\n- [ ] miraclelinux\n- [ ] netbsd\n- [ ] openbsd\n- [ ] openeuler\n- [ ] openmandriva\n- [ ] suse\n- [ ] virtuozzo\n\nThis enhancement request is to evaluate and confirm whether CA certificate support can be added to the cloudinit.config.cc_ca_certs module for the following distributions. \n\n1. To enable support for a given distribution, we'll need a pull request which details the following\n   - adds the distribution to cc_ca_cert.distros.DISTRO_FAMILY\n   - adds support for remove_defaults\n   - drops the now supported di",
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "BEF66E"
+      },
+      {
+        "name": "good first issue",
+        "color": "E011EA"
+      },
+      {
+        "name": "hacktoberfest",
+        "color": "E011EA"
+      }
+    ],
+    "comments": 3,
+    "createdAt": "2026-11-18T22:12:30Z",
+    "updatedAt": "2026-12-04T13:46:43Z",
+    "repoStars": 3887,
+    "repoLanguage": "Python",
+    "repoDescription": "Official upstream for the cloud-init: cloud instance initialization",
+    "repoTopics": [
+      "cloud-init",
+      "hacktoberfest",
+      "python"
+    ]
+  },
+  {
+    "id": 6671622365,
+    "key": "searxng/searxng#6997",
+    "owner": "searxng",
+    "repo": "searxng",
+    "number": 6997,
+    "title": "braveapi: time range filter is sent as time_range, which the Brave API ignores (needs freshness)",
+    "url": "https://github.com/searxng/searxng/issues/6997",
+    "body": "### Description\n\nIn `searx/engines/braveapi.py`, the `request()` function sends the time range filter using the parameter `time_range=past_month`, but the Brave API ignores this field and requires `freshness` (with the values `pd`, `pw`, `pm` or `py`). The fix consists of mapping `day` to `pd`, `week` to `pw`, `month` to `pm` and `year` to `py`, sending the value in the `freshness` parameter.\n\n### How to reproduce\n\nIn tests with the same query, both the search without a filter and the one with `time_range=past_month` returned 7 of 19 results older than 31 days (the oldest at 949 days), while `freshness=pm` returned none older than 31 days (maximum of 29).\n\n### Screenshots & Logs\n\n_No response_\n\n### Version of SearXNG\n\n2026.10.11+ad46ebd7d\n\n### How did you install SearXNG?\n\nDocker Compose\n\n### Code of Conduct\n\n- [X] I read the [AI Policy](https://github.com/searxng/searxng/blob/master/AI_POLICY.rst) and hereby confirm that this issue conforms with the policy.\n\n---\n\nInvestigation and testing done with Claude Code; text written by me and translated with Claude Code.\n",
+    "labels": [
+      {
+        "name": "good first issue",
+        "color": "fc0fc5"
+      }
+    ],
+    "comments": 2,
+    "createdAt": "2026-11-28T21:57:51Z",
+    "updatedAt": "2026-12-04T13:21:06Z",
+    "repoStars": 40173,
+    "repoLanguage": "Python",
+    "repoDescription": "SearXNG is a free internet metasearch engine which aggregates results from various search services and databases. Users are neither tracked nor profiled.",
+    "repoTopics": [
+      "bing",
+      "brave",
+      "degoogle",
+      "duckduckgo",
+      "google",
+      "metasearch",
+      "privacy",
+      "python"
+    ]
+  },
+  {
+    "id": 1615730970,
+    "key": "fury-gl/fury#757",
+    "owner": "fury-gl",
+    "repo": "fury",
+    "number": 757,
+    "title": "Allow selection and picking of surfaces with triangle strips",
+    "url": "https://github.com/fury-gl/fury/issues/757",
+    "body": "Currently the SelectionManager works as expected for selecting triangle representations of surfaces.\r\n\r\nHowever when we have surfaces represented with triangle strips we need to be more careful and find the correct triangle indices from the strips.\r\n\r\nTo see the issue you can start by modifying the ``viz_selection.py`` tutorial and add actors that use strips such as streamtube and then try to select those and start debugging the issue. \r\n\r\n\r\n\r\n",
+    "labels": [
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      }
+    ],
+    "comments": 4,
+    "createdAt": "2023-03-08T18:32:12Z",
+    "updatedAt": "2026-12-04T12:59:49Z",
+    "repoStars": 306,
+    "repoLanguage": "Python",
+    "repoDescription": "FURY - Free Unified Rendering in pYthon.",
+    "repoTopics": [
+      "3d-graphics",
+      "game-engine",
+      "hacktoberfest",
+      "python",
+      "scientific-visualization",
+      "scriptable-animations",
+      "shaders",
+      "simulation"
+    ]
+  },
+  {
+    "id": 2851393422,
+    "key": "jonescompneurolab/hnn-core#995",
+    "owner": "jonescompneurolab",
+    "repo": "hnn-core",
+    "number": 995,
+    "title": "DOCS: Fix inconsistencies in existing parameter docstrings",
+    "url": "https://github.com/jonescompneurolab/hnn-core/issues/995",
+    "body": "This issue consists of three efforts:\n\n1. There are some cases where the order or presence of parameters in the docstring is inconsistent with the order of parameters in the function itself, such as https://github.com/jonescompneurolab/hnn-core/blob/master/hnn_core/viz.py#L81-L121 . All docstrings should be updated to be accurate with respect to the argument order in every function.\n2. For parameters which have a default value, but their default is different than `None`, these *optional* parameters should have `, default=<value>` added to the end of the parameter's first line in the docstring. As an example, this\n```\n    color : tuple of float | str\n        RGBA value to use for plotting. By default, 'k' (black)\n```\nshould become\n```\n    color : tuple of float | str, default='k'\n        RGBA value to use for plotting. By default, 'k' (black)\n```\nsince this implies *both* that the parameter is optional, and that it has a specific default value. This is in agreement with https://numpydoc.readthedocs.io/en/latest/format.html#parameters .\n\n3. For parameters whose default value is `None`, these parameters should have `, optional` added to the end of the parameter's first line in the docstring, in a similar manner to above.\n\nNote that any amount of work for this is appreciated! Contributors should not feel like they have to fix every single instance of this issue before making a PR and contributing changes.",
+    "labels": [
+      {
+        "name": "documentation",
+        "color": "008672"
+      },
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      }
+    ],
+    "comments": 3,
+    "createdAt": "2025-02-13T15:30:27Z",
+    "updatedAt": "2026-12-04T12:49:25Z",
+    "repoStars": 85,
+    "repoLanguage": "Python",
+    "repoDescription": "Simulation and optimization of neural circuits for MEG/EEG source estimates",
+    "repoTopics": [
+      "computational-modeling",
+      "eeg",
+      "meg",
+      "neuron-simulator"
+    ]
+  },
+  {
+    "id": 6693389688,
+    "key": "langgenius/dify#47479",
+    "owner": "langgenius",
+    "repo": "dify",
+    "number": 47479,
+    "title": "remove usage of `__new__` in code",
+    "url": "https://github.com/langgenius/dify/issues/47479",
+    "body": "this is quite annoying.\n\n@dosu what do you think",
+    "labels": [
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      }
+    ],
+    "comments": 7,
+    "createdAt": "2026-11-30T09:45:47Z",
+    "updatedAt": "2026-12-04T12:27:25Z",
+    "repoStars": 162414,
+    "repoLanguage": "Python",
+    "repoDescription": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without reb",
+    "repoTopics": [
+      "agent",
+      "agentic-ai",
+      "agentic-framework",
+      "agentic-workflow",
+      "ai",
+      "automation",
+      "claude",
+      "deepseek"
+    ]
+  },
+  {
+    "id": 2841580645,
+    "key": "uxlfoundation/scikit-learn-intelex#2307",
+    "owner": "uxlfoundation",
+    "repo": "scikit-learn-intelex",
+    "number": 2307,
+    "title": "Add StandardScaler Estimator",
+    "url": "https://github.com/uxlfoundation/scikit-learn-intelex/issues/2307",
+    "body": "The StandardScaler estimator scales the data to zero mean and unit variance. Use the IncrementalBasicStatistics estimator\nto generate the mean and variance to scale the data. Investigate where the new implementation may be low performance and \ninclude guards in the code to use Scikit-learn as necessary. The final deliverable would be to add this estimator to the 'spmd'\ninterfaces which are effective on MPI-enabled supercomputers, this will use the underlying MPI-enabled mean and variance \ncalculators in IncrementalBasicStatistics. This is an easy difficulty project, and would be a medium time commitment \nwhen combined with other pre-processing projects.\n\nhttps://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html#sklearn.preprocessing.StandardScaler",
+    "labels": [
+      {
+        "name": "help wanted",
+        "color": "008672"
+      },
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      },
+      {
+        "name": "hacktoberfest",
+        "color": "006b75"
+      }
+    ],
+    "comments": 2,
+    "createdAt": "2025-02-10T07:35:32Z",
+    "updatedAt": "2026-12-04T12:08:22Z",
+    "repoStars": 1361,
+    "repoLanguage": "Python",
+    "repoDescription": " Extension for Scikit-learn is a seamless way to speed up your Scikit-learn application",
+    "repoTopics": [
+      "ai-inference",
+      "ai-machine-learning",
+      "ai-training",
+      "analytics",
+      "big-data",
+      "data-analysis",
+      "gpu",
+      "hacktoberfest"
+    ]
+  },
+  {
+    "id": 6791816902,
+    "key": "hiero-ledger/hiero-sdk-js#4847",
+    "owner": "hiero-ledger",
+    "repo": "hiero-sdk-js",
+    "number": 4847,
+    "title": "[Good First Issue]: Replace `any` with a typed result in ASN1Decoder",
+    "url": "https://github.com/hiero-ledger/hiero-sdk-js/issues/4847",
+    "body": "### \ud83c\udd95\ud83d\udc25 First-Time Friendly\n\nThis issue is especially welcoming for people who are new to contributing to the **Hiero JS SDK**.\n\nWe know that opening your first pull request can feel like a big step.\nIssues labeled **Good First Issue** are designed to make that experience easier, clearer, and more comfortable.\n\nNo prior knowledge of Hiero, Hedera, or distributed ledger technology is required.\nJust a basic familiarity with JavaScript and Git is more than enough to get started.\n\n### \ud83d\udc7e Description of the Issue\n\n[`src/util/ASN1-Decoder.js`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js) reads DER-encoded keys. The SDK uses it in `PrivateKey.isDerKey()` and `PrivateKey.getAlgorithm()`, for example when `PrivateKey.fromString()` checks whether a string is a DER key.\n\nTwo JSDoc types in this file are `any`: `readSequence()` returns `Array<any>` ([line 161](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js#L161)) and `read()` returns `any` ([line 176](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js#L176)). `any` switches off type checking for these values, and `npx eslint src` warns about both (`jsdoc/reject-any-type`). The file also starts with this line, which turns off one of our type checks for the whole file:\n\n```js\n/* eslint-disable @typescript-eslint/no-unsafe-return */\n```\n\nThe `read*()` methods already document what they return (`{integer}`, `{pkey}`, `{unusedBits, pubkey}`, `{oid}",
+    "labels": [
+      {
+        "name": "Good First Issue",
+        "color": "097023"
+      }
+    ],
+    "comments": 1,
+    "createdAt": "2026-12-04T12:14:23Z",
+    "updatedAt": "2026-12-04T13:20:48Z",
+    "repoStars": 335,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "A JavaScript/TypeScript SDK for Hiero: A Javascript toolkit for creating, updating, and interacting with on-ledger assets and smart contracts on Hedera and other Hiero networks",
+    "repoTopics": [
+      "blockchain",
+      "distributed-ledger-technology",
+      "good-first-issue",
+      "good-first-issues",
+      "hacktoberfest",
+      "hashgraph",
+      "hedera",
+      "hiero"
+    ]
+  },
+  {
+    "id": 6791881195,
+    "key": "TMHSDigital/Free-Game-Dev-Assets#345",
+    "owner": "TMHSDigital",
+    "repo": "Free-Game-Dev-Assets",
+    "number": 345,
+    "title": "Reference drift in site/README.md, docs/data.md, README.md and ROADMAP.md",
+    "url": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/issues/345",
+    "body": "## Summary\nExport field lists, counts and two behaviour descriptions no longer match the code.\n\n## Items\n\n### Export references are out of step with exports.mjs and data.schema.json\n\n- `site/README.md:25-26`\n- `site/README.md:44-45`\n- `site/README.md:49-59`\n- `docs/data.md:44`\n- `docs/data.md:47`\n- `docs/data.md:100`\n- `site/lib/exports.mjs:57-77`\n- `site/data.schema.json:69`\n- `site/data.schema.json:108-127`\n- `site/build.mjs:116-121`\n\nChecklist of mismatches, each read in the code:\n- site/README.md:25-26 gives the CSV column order ending \"... subcategories, publisher, attribution_string\". `CSV_COLUMNS` (site/lib/exports.mjs:57-77) has an 18th column, `license_url`. docs/data.md:34 has it right (\"yes (last column)\").\n- docs/data.md:44 marks `delivery` in the CSV column as \"when set\". `CSV_COLUMNS` has no `delivery` column at all; it is in data.json only.\n- site/README.md:44-45 lists the `stats` keys as `total`, `active`, `needsReview`, `deprecated`, `listed`, `commercialOk`, `commercialVaries`, `categories`. The schema requires `perItem` too (site/data.schema.json:69) and the build writes it (site/build.mjs:488). docs/data.md:56 mentions per-item.\n- site/README.md:49-59 lists each entry's fields without `license_url`, `delivery`, `review` and `perItem`, all in the schema (site/data.schema.json:108, 118, 126, 127) and written by the build (site/build.mjs:116-121).\n- docs/data.md's Fields table has no row for `review` (the open question on a needs-review entry) or `perItem`; `",
+    "labels": [
+      {
+        "name": "documentation",
+        "color": "0075ca"
+      },
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      },
+      {
+        "name": "priority: low",
+        "color": "C2E0C6"
+      }
+    ],
+    "comments": 0,
+    "createdAt": "2026-12-04T12:18:03Z",
+    "updatedAt": "2026-12-04T12:18:03Z",
+    "repoStars": 78,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "Curated catalog of free, commercially usable game assets, libraries and tools. Each licence recorded from its source with the date it was read. Links only, nothing rehosted. JSON/CSV dataset and feeds",
+    "repoTopics": [
+      "3d-models",
+      "catalog",
+      "cc0",
+      "creative-commons",
+      "dataset",
+      "free-assets",
+      "game-art",
+      "game-assets"
+    ]
+  },
+  {
+    "id": 6791880084,
+    "key": "TMHSDigital/Free-Game-Dev-Assets#343",
+    "owner": "TMHSDigital",
+    "repo": "Free-Game-Dev-Assets",
+    "number": 343,
+    "title": "Catalog: four active entries paraphrase their Evidence, and the 12-item sampler line is out of date",
+    "url": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/issues/343",
+    "body": "## Summary\nA sample of recent entries found Evidence lines that restate the licence instead of quoting it, and one sentence in CONTRIBUTING that no longer matches the catalog.\n\n## Items\n\n### Four active entries paraphrase the licence in Evidence instead of quoting it\n\n- `catalog/3d/kenney-furniture-kit.md:31`\n- `catalog/3d/quaternius-medieval-village-megakit.md:32`\n- `catalog/audio/kenney-ui-audio.md:30`\n- `catalog/fonts/pixelify-sans.md:31`\n\ndocs/entry-format.md:10 defines `active` as \"Licence read at the source and quoted with a date\" and CONTRIBUTING.md:38 asks for \"a dated line quoting the source\". Of 399 active entries, these four have no quotation in `## Evidence`, only a description of the page:\n- [ ] catalog/3d/kenney-furniture-kit.md:31 `- Live pack page (2026-08-25): Category 3D; tags furniture/interior/table/chair/bed; License = Creative Commons **CC0**; 140 files`\n- [ ] catalog/3d/quaternius-medieval-village-megakit.md:32 `- Live pack page (2026-08-25): License **CC0**; 304 models; formats FBX, OBJ, Blend, glTF`\n- [ ] catalog/audio/kenney-ui-audio.md:30 `- Live pack page (2026-08-24): License **Creative Commons CC0** (link to CC0 1.0). Files 50\u00d7.`\n- [ ] catalog/fonts/pixelify-sans.md:31 `- Live \\`ofl/pixelifysans/OFL.txt\\` (2026-08-24): SIL OFL 1.1 \u2014 Copyright 2021 The Pixelify Sans Project Authors.`\nThe licence values agree with the paraphrases; nothing here is wrong on the facts. The validator requires a date in Evidence (V8/V10) but not a quotation.\n\n**Impact:*",
+    "labels": [
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      },
+      {
+        "name": "correction",
+        "color": "d93f0b"
+      },
+      {
+        "name": "priority: low",
+        "color": "C2E0C6"
+      },
+      {
+        "name": "catalog",
+        "color": "0E8A16"
+      }
+    ],
+    "comments": 0,
+    "createdAt": "2026-12-04T12:17:59Z",
+    "updatedAt": "2026-12-04T12:17:59Z",
+    "repoStars": 78,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "Curated catalog of free, commercially usable game assets, libraries and tools. Each licence recorded from its source with the date it was read. Links only, nothing rehosted. JSON/CSV dataset and feeds",
+    "repoTopics": [
+      "3d-models",
+      "catalog",
+      "cc0",
+      "creative-commons",
+      "dataset",
+      "free-assets",
+      "game-art",
+      "game-assets"
+    ]
+  },
+  {
+    "id": 6791815401,
+    "key": "hiero-ledger/hiero-sdk-js#4845",
+    "owner": "hiero-ledger",
+    "repo": "hiero-sdk-js",
+    "number": 4845,
+    "title": "[Good First Issue]: Fix the broken Solo guide links and outdated setup notes in README and CONTRIBUTING",
+    "url": "https://github.com/hiero-ledger/hiero-sdk-js/issues/4845",
+    "body": "### \ud83c\udd95\ud83d\udc25 First-Time Friendly\n\nThis issue is especially welcoming for people who are new to contributing to the **Hiero JS SDK**.\n\nWe know that opening your first pull request can feel like a big step.\nIssues labeled **Good First Issue** are designed to make that experience easier, clearer, and more comfortable.\n\nNo prior knowledge of Hiero, Hedera, or distributed ledger technology is required.\nJust a basic familiarity with JavaScript and Git is more than enough to get started.\n\n### \ud83d\udc7e Description of the Issue\n\nOur setup docs link to a \"Solo Setup Guide\" at `manual/SOLO_SETUP.md` in eight places. That file does not exist: the links came in with #3614, but the guide itself was never added. The Solo commands are described in [`manual/SOLO_QUICK_REFERENCE.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/manual/SOLO_QUICK_REFERENCE.md), and no page links to it yet.\n\nThe same docs also have three outdated facts:\n\n- [`CONTRIBUTING.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/CONTRIBUTING.md#L23) asks for `node:16`, and the Solo prerequisites in [`README.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/README.md#L327) say \"Node.js v18+\". Both are too old: the test runner (vitest 5) needs Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, and Solo needs Node.js 22 or newer.\n- [`CONTRIBUTING.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/CONTRIBUTING.md#L182) says to open pull requests against the `develop` branch. The repository has no `develop` ",
+    "labels": [
+      {
+        "name": "documentation",
+        "color": "0075ca"
+      },
+      {
+        "name": "Good First Issue",
+        "color": "097023"
+      },
+      {
+        "name": "Non-Code",
+        "color": "0ca4a5"
+      }
+    ],
+    "comments": 0,
+    "createdAt": "2026-12-04T12:14:19Z",
+    "updatedAt": "2026-12-04T12:14:19Z",
+    "repoStars": 335,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "A JavaScript/TypeScript SDK for Hiero: A Javascript toolkit for creating, updating, and interacting with on-ledger assets and smart contracts on Hedera and other Hiero networks",
+    "repoTopics": [
+      "blockchain",
+      "distributed-ledger-technology",
+      "good-first-issue",
+      "good-first-issues",
+      "hacktoberfest",
+      "hashgraph",
+      "hedera",
+      "hiero"
+    ]
+  },
+  {
+    "id": 6771010883,
+    "key": "meshery/meshery.io#3361",
+    "owner": "meshery",
+    "repo": "meshery.io",
+    "number": 3361,
+    "title": "[UI/UX] Update outdated Docker branding assets across Meshery website",
+    "url": "https://github.com/meshery/meshery.io/issues/3361",
+    "body": "## Description\n\nDocker recently introduced an updated brand identity and logo. While exploring the Meshery website, I noticed that some Docker branding assets may still be using the older logo.\n\nThis issue aims to identify and update outdated Docker logo assets used across the Meshery website so that Docker's branding is represented consistently with its current official identity.\n\n### Scope\n- Identify outdated Docker logos currently referenced across the Meshery website.\n- Replace them with the appropriate official Docker brand assets.\n- Update relevant light and dark variants where applicable.\n- Verify that the updated assets render correctly across the affected website sections.\n\n### Acceptance Criteria\n- [ ] Active references to outdated Docker logos are identified.\n- [ ] Outdated logos are replaced with official Docker branding assets.\n- [ ] Relevant light and dark variants are updated.\n- [ ] Updated logos are visually verified on the website.\n- [ ] Historical screenshots, product illustrations, and other contextual imagery are preserved.\n\n### References\n- [[Docker's updated brand announcement](https://www.docker.com/blog/meet-the-new-docker-built-to-run-on-trust/)]\n- [[Official Docker media resources and brand guidelines](https://www.docker.com/company/newsroom/media-resources/)]\n\n**Note:** The exact assets to be updated should be confirmed by checking their active usage in the website.\nReference Images of few logo locations where it needs to be changed\n\n### Potential L",
+    "labels": [
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      },
+      {
+        "name": "help wanted",
+        "color": "35f48e"
+      },
+      {
+        "name": "language/javascript",
+        "color": "16e2e3"
+      },
+      {
+        "name": "framework/jekyll",
+        "color": "f45de0"
+      },
+      {
+        "name": "language/markdown",
+        "color": "16e2e3"
+      },
+      {
+        "name": "area/website",
+        "color": "5319e7"
+      },
+      {
+        "name": "language/css",
+        "color": "16e2e3"
+      }
+    ],
+    "comments": 4,
+    "createdAt": "2026-12-03T14:38:47Z",
+    "updatedAt": "2026-12-04T12:00:56Z",
+    "repoStars": 927,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "Website for Meshery",
+    "repoTopics": [
+      "best-practices",
+      "cloud-native",
+      "cloud-native-architectures",
+      "cloud-native-management",
+      "cncf",
+      "cncf-shapes",
+      "control-plane",
+      "front-end"
+    ]
+  },
+  {
+    "id": 6744838126,
+    "key": "TanbirRamim/open-source-radar#727",
+    "owner": "TanbirRamim",
+    "repo": "open-source-radar",
+    "number": 727,
+    "title": "Add a node test for advancedFilterCount and writeUrl",
+    "url": "https://github.com/TanbirRamim/open-source-radar/issues/727",
+    "body": "`advancedFilterCount` and `writeUrl` in `site/assets/app.js` decide what the \"More filters (2 on)\" button says and what goes in the shareable URL, but no test covers them (`grep -l advancedFilterCount scripts/*.test.mjs` finds nothing).\n\nAdd `scripts/site_filters_url.test.mjs` that pulls the functions out of `app.js` the same way `scripts/site_footer_time.test.mjs` does, and checks: no filters gives 0, `sort=updated` doesn't count and isn't written to the URL, other sorts count, empty values are left out of the URL. Wire it into `.github/workflows/ci.yml` next to the other node tests.\n\nComment `/claim` to take it (you get assigned right away).",
+    "labels": [
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      },
+      {
+        "name": "website",
+        "color": "1D6FD8"
+      }
+    ],
+    "comments": 6,
+    "createdAt": "2026-12-02T12:34:49Z",
+    "updatedAt": "2026-12-04T10:51:35Z",
+    "repoStars": 68,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "Good first issues you can start today: unclaimed beginner issues from active open source projects, by language and topic, refreshed every 12 hours. Plus a step-by-step guide to your first pull request",
+    "repoTopics": [
+      "24-pull-requests",
+      "awesome-list",
+      "beginner-friendly",
+      "beginner-issues",
+      "beginners",
+      "contributing",
+      "contributions-welcome",
+      "developer-tools"
+    ]
+  },
+  {
+    "id": 6602669548,
+    "key": "nandhu-44/Git-Time-Machine#20",
+    "owner": "nandhu-44",
+    "repo": "Git-Time-Machine",
+    "number": 20,
+    "title": "Benchmarks on large repositories",
+    "url": "https://github.com/nandhu-44/Git-Time-Machine/issues/20",
+    "body": "The docs say git-tm stays smooth with tens of thousands of commits. Measuring it on real repositories would back that up and catch slow spots.\n\n### What to do\n- Pick a few well-known repositories of different shapes, for example git, react, the Linux kernel (very large) and a monorepo with many branches\n- Measure time to the first page of history, scrolling through history, opening a large merge commit, time travel across many commits, blame on a long file and Insights\n- Note the machine, Node.js and git versions\n\n### Done when\n- The results are written up (a docs page or a Discussion post), with anything slow filed as a separate issue\n- Optional: a small script in the repository that repeats the measurements\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_",
+    "labels": [
+      {
+        "name": "documentation",
+        "color": "0075ca"
+      },
+      {
+        "name": "good first issue",
+        "color": "7057ff"
+      },
+      {
+        "name": "help wanted",
+        "color": "008672"
+      }
+    ],
+    "comments": 0,
+    "createdAt": "2026-11-25T10:44:26Z",
+    "updatedAt": "2026-12-04T09:57:02Z",
+    "repoStars": 16,
+    "repoLanguage": "JavaScript",
+    "repoDescription": "Time travel through any Git repository in your browser \u2014 commit graph, syntax-highlighted diffs, reflog recovery, and opt-in safe history editing. Zero dependencies.",
+    "repoTopics": [
+      "cli",
+      "code-review",
+      "commit-history",
+      "diff-viewer",
+      "git",
+      "git-graph",
+      "git-gui",
+      "git-history"
+    ]
+  }
+]
