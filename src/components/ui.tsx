@@ -1,9 +1,9 @@
 // Small reusable UI pieces. Plain Tailwind, no extra libraries.
 
 import Image from "next/image";
-import { RefreshCw, TriangleExclamationPoint } from "lucide-react";
+import { RefreshCw, Sparkles, TriangleExclamationPoint } from "lucide-react";
 import { LANGUAGE_COLORS } from "@/lib/constants";
-import type { Difficulty } from "@/lib/types";
+import type { Difficulty, DifficultyInfo } from "@/lib/types";
 
 // ---- Buttons ----------------------------------------------------------------
 // Use buttonClass() on both <button> and <Link> so they look the same.
@@ -80,34 +80,37 @@ const difficultyStyle: Record<Difficulty, string> = {
   Hard: "text-hard bg-hard/10 border-hard/30",
 };
 
-export function DifficultyBadge({
-  level,
-  reason,
-  estimated,
-}: {
-  level: Difficulty;
-  reason?: string;
-  estimated?: boolean;
-}) {
+export function DifficultyBadge({ info }: { info: DifficultyInfo }) {
+  const { level, reason, estimated, skills, estimatedHours } = info;
   return (
     <span className="group/badge relative inline-flex">
       <span
         tabIndex={0}
         className={`inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${difficultyStyle[level]}`}
       >
-        <span className="size-1.5 rounded-full bg-current" />
+        {estimated ? <span className="size-1.5 rounded-full bg-current" /> : <Sparkles className="size-3" />}
         {level}
         {estimated && <span className="font-normal opacity-70">· est.</span>}
       </span>
-      {reason && (
-        <span
-          role="tooltip"
-          className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-60 rounded-lg border border-border-strong bg-surface-2 p-2.5 text-xs leading-relaxed text-fg opacity-0 shadow-xl transition-opacity group-hover/badge:opacity-100 group-focus-within/badge:opacity-100"
-        >
-          {reason}
-          {estimated && <span className="mt-1 block text-muted">Estimated with simple rules, not AI.</span>}
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-64 rounded-lg border border-border-strong bg-surface-2 p-3 text-xs leading-relaxed text-fg opacity-0 shadow-xl transition-opacity group-hover/badge:opacity-100 group-focus-within/badge:opacity-100"
+      >
+        <span className="block">{reason}</span>
+        {skills && skills.length > 0 && (
+          <span className="mt-2 flex flex-wrap gap-1">
+            {skills.map((s) => (
+              <span key={s} className="rounded bg-bg px-1.5 py-0.5 text-[11px] text-muted">{s}</span>
+            ))}
+          </span>
+        )}
+        {estimatedHours !== undefined && (
+          <span className="mt-2 block text-muted">About {estimatedHours} hour{estimatedHours === 1 ? "" : "s"} for you</span>
+        )}
+        <span className="mt-1.5 block text-muted">
+          {estimated ? "Estimated with simple rules." : "Rated by AI for your level."}
         </span>
-      )}
+      </span>
     </span>
   );
 }

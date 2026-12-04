@@ -1,1 +1,111 @@
-{}
+{
+  "canonical/cloud-init#7249": {
+    "summary": "Cloud-init manages system setup when a cloud server boots up. Currently, adding custom CA certificates is turned off for several Linux distributions because they have not been verified yet. Supporting more distributions helps users securely configure their cloud servers across different operating systems.",
+    "whatToDo": [
+      "Pick one unsupported operating system from the list in the issue body.",
+      "Leave a comment on the GitHub issue to claim the distribution you want to work on.",
+      "Locate the certificate configuration file and add your chosen distribution to the distribution family mapping.",
+      "Remove your chosen distribution from the unsupported distros list in the test suite.",
+      "Test your changes on a running instance of that distribution and collect the cloud-init log output.",
+      "Open a pull request with your code updates and attach the log output as proof."
+    ],
+    "likelyFiles": [
+      "cloudinit/config/cc_ca_certs.py",
+      "tests/unittests/config/test_ca_certs.py"
+    ],
+    "conceptsToKnow": [
+      {
+        "name": "CA Certificates",
+        "why": "Digital certificates used by operating systems to trust secure network connections."
+      },
+      {
+        "name": "Linux Distribution Families",
+        "why": "Groups of Linux operating systems that share similar directory structures and command tools."
+      },
+      {
+        "name": "Unit Testing",
+        "why": "Automated tests that verify individual parts of the codebase work correctly."
+      }
+    ],
+    "setupSteps": [
+      "Check the README for setup steps"
+    ],
+    "questionsForMaintainer": [
+      "Is there a preferred distribution from the list that currently needs community help?",
+      "What specific log sections or proof of installation do you like to see attached to the pull request?"
+    ]
+  },
+  "jonescompneurolab/hnn-core#995": {
+    "summary": "Some functions in the project have docstrings that do not match their code. Parameter names, order, or default values are incorrect or missing in the documentation. Fixing these docstrings helps other developers and users read accurate documentation.",
+    "whatToDo": [
+      "Choose one Python file to focus on, such as extracellular.py.",
+      "Check existing open pull requests to ensure no one else is currently working on that file.",
+      "Compare each function's parameters with its docstring to spot missing parameters, wrong parameter order, or missing default values.",
+      "Update the docstrings to match the numpydoc style guide without changing any code behavior.",
+      "Create a git branch, commit your changes, and open a pull request describing the file you updated."
+    ],
+    "likelyFiles": [
+      "hnn_core/viz.py",
+      "hnn_core/extracellular.py"
+    ],
+    "conceptsToKnow": [
+      {
+        "name": "Docstrings",
+        "why": "They are documentation strings written inside Python code to explain how functions and parameters work."
+      },
+      {
+        "name": "Default parameters",
+        "why": "These are fallback values that Python uses when an argument is omitted during a function call."
+      },
+      {
+        "name": "numpydoc format",
+        "why": "It is a standard format for writing clean and consistent docstrings in scientific Python projects."
+      }
+    ],
+    "setupSteps": [
+      "Check the README for setup steps"
+    ],
+    "questionsForMaintainer": [
+      "Which file would be best for me to update first?",
+      "Should I submit pull requests one file at a time?"
+    ]
+  },
+  "hiero-ledger/hiero-sdk-js#4845": {
+    "summary": "Some documentation links point to a setup guide file that does not exist. Additionally, the setup notes list an outdated Node.js version and mention the wrong target branch for pull requests. Fixing these files helps new contributors set up their environment smoothly.",
+    "whatToDo": [
+      "Open the affected documentation files in your code editor.",
+      "Replace the broken file links with the correct reference guide or official documentation URLs.",
+      "Update the Node.js minimum version numbers in both README and CONTRIBUTING files.",
+      "Change the recommended pull request target branch from develop to main.",
+      "Review your updates for clear formatting and open a pull request against the main branch."
+    ],
+    "likelyFiles": [
+      "README.md",
+      "CONTRIBUTING.md",
+      "manual/CONFIGURATION.md"
+    ],
+    "conceptsToKnow": [
+      {
+        "name": "Markdown Links",
+        "why": "Documentation uses relative file paths or web URLs formatted in standard Markdown."
+      },
+      {
+        "name": "Git Target Branch",
+        "why": "Pull requests must target the active branch used by the repository, which is main."
+      },
+      {
+        "name": "Node.js Versions",
+        "why": "Tools and test runners require a specific minimum Node.js runtime version to function."
+      }
+    ],
+    "setupSteps": [
+      "Install Taskfile and pnpm prerequisites as listed in the README.",
+      "Run task install to install all required dependencies.",
+      "Run task build to build the SDK packages."
+    ],
+    "questionsForMaintainer": [
+      "May I work on updating these documentation links and version numbers?",
+      "Would you like me to check any other files in the manual directory for references to SOLO_SETUP.md?"
+    ]
+  }
+}

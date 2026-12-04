@@ -93,3 +93,61 @@ export interface GithubUserResponse {
   publicRepos: number;
   languages: { name: string; count: number }[];
 }
+
+// ---- Issue detail page (Phase 2) ----------------------------------------------
+
+export interface IssueComment {
+  author: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface IssueDetail {
+  id: number;
+  key: string;
+  owner: string;
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  body: string;
+  state: string; // "open" | "closed"
+  assignee: string | null;
+  author: string;
+  labels: IssueLabel[];
+  comments: number;
+  topComments: IssueComment[];
+  createdAt: string;
+  updatedAt: string;
+  repoInfo: {
+    description: string;
+    stars: number;
+    language: string | null;
+    defaultBranch: string;
+    url: string;
+    topics: string[];
+  };
+  readme: string; // trimmed
+  contributing: string; // trimmed, "" if none
+  source: "live" | "fallback";
+}
+
+export interface Explanation {
+  summary: string;
+  whatToDo: string[];
+  likelyFiles: string[];
+  conceptsToKnow: { name: string; why: string }[];
+  setupSteps: string[];
+  questionsForMaintainer: string[];
+}
+
+export interface ExplainResponse {
+  explanation: Explanation;
+  source: "ai" | "saved" | "basic"; // basic = simple guide made without AI
+  note?: string;
+}
+
+export interface ChatMessage {
+  role: "user" | "model";
+  text: string;
+}

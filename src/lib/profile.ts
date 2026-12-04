@@ -1,7 +1,7 @@
 "use client";
 
 import { KEYS, readJSON, removeKey, useStored, writeJSON } from "./storage";
-import type { DifficultyInfo, FeedIssue, SavedIssue, SkillProfile } from "./types";
+import type { DifficultyInfo, FeedIssue, JourneyStatus, SavedIssue, SkillProfile } from "./types";
 
 // ---- Skill profile ----------------------------------------------------------
 
@@ -60,3 +60,48 @@ export function unsaveIssue(key: string) {
     getSavedIssues().filter((s) => s.key !== key),
   );
 }
+
+/** Save an issue from the detail page (if not saved yet). */
+export function saveIssueDetail(issue: {
+  key: string;
+  title: string;
+  url: string;
+  owner: string;
+  repo: string;
+  language?: string | null;
+  difficulty?: DifficultyInfo["level"];
+}, status: JourneyStatus = "interested") {
+  const list = getSavedIssues();
+  if (list.some((s) => s.key === issue.key)) return true;
+  const now = new Date().toISOString();
+  return writeJSON(KEYS.savedIssues, [
+    {
+      key: issue.key,
+      title: issue.title,
+      url: issue.url,
+      repo: `${issue.owner}/${issue.repo}`,
+      language: issue.language ?? undefined,
+      difficulty: issue.difficulty,
+      status,
+      checklist: {},
+      savedAt: now,
+      updatedAt: now,
+    } satisfies SavedIssue,
+    ...list,
+  ]);
+}
+
+/** Change fields of a saved issue (status, checklist, ...). */
+export function updateSavedIssue(key: string, patch: Partial<Pick<SavedIssue, "status" | "checklist" | "difficulty">>) {
+  return writeJSON(
+    KEYS.savedIssues,
+    getSavedIssues().map((s) => (s.key === key ? { ...s, ...patch, updatedAt: new Date().toISOString() } : s)),
+  );
+}
+
+export const STATUS_LABELS: Record<JourneyStatus, string> = {
+  interested: "Interested",
+  working: "Working",
+  pr_opened: "PR opened",
+  merged: "Merged",
+};

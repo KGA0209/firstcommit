@@ -3,17 +3,20 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Info, LoaderCircle, RefreshCw, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { Info, LoaderCircle, RefreshCw, SearchX, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { buttonClass, ErrorState } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { FilterPanel, type Filters } from "./FilterPanel";
 import { IssueCard, IssueCardSkeleton } from "./IssueCard";
 import { saveIssue, unsaveIssue, useProfile, useSavedIssues } from "@/lib/profile";
+import { useAiDifficulty } from "@/lib/useAiDifficulty";
 import { fitsLevel } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { DOMAINS } from "@/lib/constants";
 import type { FeedIssue, IssuesResponse } from "@/lib/types";
 import fallbackIssues from "@/data/fallback-issues.json";
+
+const NO_ISSUES: FeedIssue[] = [];
 
 interface FeedState {
   key: string; // which filters these results belong to
@@ -105,6 +108,7 @@ export function IssueFeed() {
   }, [key]);
 
   const loading = !feed || feed.key !== key;
+  const ai = useAiDifficulty(loading ? NO_ISSUES : feed.issues, level);
 
   async function loadMore() {
     if (!feed) return;
@@ -134,14 +138,15 @@ export function IssueFeed() {
       unsaveIssue(issue.key);
       toast("Removed from Journey", "info");
     } else {
-      saveIssue(issue, issue.difficulty);
+      saveIssue(issue, ai.get(issue));
       toast("Saved to Journey");
     }
   }
 
   const visible = (loading ? [] : feed.issues).filter((i) => {
-    if (filters.difficulty !== "All" && i.difficulty?.level !== filters.difficulty) return false;
-    if (filters.fitsOnly && !(i.difficulty && fitsLevel(i.difficulty.level, level))) return false;
+    const d = ai.get(i);
+    if (filters.difficulty !== "All" && d?.level !== filters.difficulty) return false;
+    if (filters.fitsOnly && !(d && fitsLevel(d.level, level))) return false;
     return true;
   });
 
@@ -199,6 +204,11 @@ export function IssueFeed() {
               </>
             )}
           </span>
+          {!loading && ai.pending && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+              <Sparkles className="size-3.5 animate-pulse text-primary" /> AI is rating difficulty…
+            </span>
+          )}
           {repo && (
             <button
               type="button"
@@ -243,6 +253,7 @@ export function IssueFeed() {
               <IssueCard
                 key={issue.id}
                 issue={issue}
+                difficulty={ai.get(issue)}
                 level={level}
                 saved={savedKeys.has(issue.key)}
                 onToggleSave={() => toggleSave(issue)}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Bookmark, BookmarkCheck, CircleDot, Clock, MessageSquare, Sparkles, Star } from "lucide-react";
 import { DifficultyBadge, LanguageDot } from "@/components/ui";
 import { fitsLevel } from "@/lib/levels";
-import type { FeedIssue } from "@/lib/types";
+import type { DifficultyInfo, FeedIssue } from "@/lib/types";
 
 export function timeAgo(iso: string) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -21,16 +21,18 @@ function formatStars(n: number) {
 
 export function IssueCard({
   issue,
+  difficulty,
   level,
   saved,
   onToggleSave,
 }: {
   issue: FeedIssue;
+  difficulty?: DifficultyInfo;
   level: number;
   saved: boolean;
   onToggleSave: () => void;
 }) {
-  const d = issue.difficulty;
+  const d = difficulty ?? issue.difficulty;
   const fits = d ? fitsLevel(d.level, level) : false;
   const href = `/issues/${issue.owner}/${issue.repo}/${issue.number}`;
 
@@ -105,7 +107,7 @@ export function IssueCard({
       {/* Badges + meta */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="relative z-10 flex flex-wrap items-center gap-2">
-          {d && <DifficultyBadge level={d.level} reason={d.reason} estimated={d.estimated} />}
+          {d && <DifficultyBadge info={d} />}
           {fits && (
             <span className="inline-flex h-6 items-center gap-1 rounded-md bg-accent/10 px-2 text-xs text-accent">
               <Sparkles className="size-3" /> Fits your level

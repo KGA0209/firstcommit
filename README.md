@@ -23,15 +23,15 @@ Copy `.env.example` to `.env.local` and fill in:
 
 | Key | Needed? | What it does |
 |---|---|---|
-| `GEMINI_API_KEY` | For AI features (Phase 2) | Google Gemini key |
-| `GEMINI_MODEL` | Optional | Defaults to the current Gemini Flash model |
+| `GEMINI_API_KEY` | For AI features | Google Gemini key |
+| `GEMINI_MODEL` | Optional | Defaults to `gemini-3.8-flash`, with automatic backups if it is busy |
 | `GITHUB_TOKEN` | Strongly recommended | Raises GitHub's limit from 60 to 5000 requests/hour |
 
 `.env.local` is never committed.
 
 ## Tech
 
-Next.js (App Router) + TypeScript, Tailwind CSS, lucide-react, framer-motion. All GitHub (and later Gemini) calls happen in server routes under `src/app/api`. Your profile and saved issues live in your browser (localStorage). There are no accounts and no database.
+Next.js (App Router) + TypeScript, Tailwind CSS, lucide-react, framer-motion. All GitHub and Gemini calls happen in server routes under `src/app/api`. Your profile and saved issues live in your browser (localStorage). There are no accounts and no database.
 
 ## Project status
 
