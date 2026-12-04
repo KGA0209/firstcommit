@@ -189,9 +189,9 @@ export function OnboardingForm() {
       <ol className="mb-8 grid grid-cols-4 gap-2" aria-label="Progress">
         {STEPS.map((label, i) => (
           <li key={label} className="min-w-0">
-            <div className={`h-1 rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-border"}`} />
+            <div className={`h-1 rounded-full transition-colors ${i <= step ? "bg-brand" : "bg-border"}`} />
             <p
-              className={`mt-2 hidden truncate text-xs sm:block ${i === step ? "text-fg" : "text-muted"}`}
+              className={`mt-2 hidden truncate text-xs sm:block ${i === step ? "text-ink" : "text-muted"}`}
               aria-current={i === step ? "step" : undefined}
             >
               <span className="font-mono">{i + 1}.</span> {label}
@@ -232,7 +232,7 @@ export function OnboardingForm() {
                     placeholder="e.g. Priya Sharma"
                     autoComplete="name"
                     aria-invalid={nameError}
-                    className={`mt-2 h-11 w-full rounded-lg border bg-bg px-3.5 text-[15px] outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/30 ${
+                    className={`mt-2 h-11 w-full rounded-lg border bg-bg px-3.5 text-[15px] outline-none transition-colors placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/40 ${
                       nameError ? "border-hard" : "border-border"
                     }`}
                   />
@@ -249,8 +249,8 @@ export function OnboardingForm() {
                         role="radio"
                         aria-checked={year === y}
                         onClick={() => setYear(y)}
-                        className={`h-10 rounded-lg border text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          year === y ? "border-primary/60 bg-primary/10 text-fg" : "border-border bg-bg text-muted hover:text-fg"
+                        className={`h-10 rounded-lg border text-sm transition-all ${
+                          year === y ? "border-brand bg-brand-soft text-ink" : "border-border bg-bg text-muted hover:text-ink"
                         }`}
                       >
                         {y}
@@ -285,7 +285,7 @@ export function OnboardingForm() {
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
-                        className="h-11 w-full rounded-lg border border-border bg-bg pl-8 pr-3.5 font-mono text-sm outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/30"
+                        className="h-11 w-full rounded-lg border border-border bg-bg pl-8 pr-3.5 font-mono text-sm outline-none transition-colors placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/40"
                       />
                     </div>
                     <button
@@ -310,7 +310,7 @@ export function OnboardingForm() {
                     )}
                     {gh.status === "ok" && <GithubPreview data={gh.data} />}
                     {gh.status === "error" && (
-                      <p className="rounded-lg border border-medium/30 bg-medium/10 px-3.5 py-3 text-sm text-fg">{gh.message}</p>
+                      <p className="rounded-lg border border-transparent bg-med-soft px-3.5 py-3 text-sm text-ink">{gh.message}</p>
                     )}
                   </div>
                 </div>
@@ -326,7 +326,7 @@ export function OnboardingForm() {
                 <div className="flex flex-wrap gap-2">
                   {SUBJECTS.map((s) => (
                     <Chip key={s} selected={subjects.includes(s)} onClick={() => setSubjects(toggle(subjects, s))}>
-                      {subjects.includes(s) && <Check className="size-3.5 text-primary" />}
+                      {subjects.includes(s) && <Check className="size-3.5 text-brand-text" />}
                       {s}
                     </Chip>
                   ))}
@@ -376,11 +376,11 @@ export function OnboardingForm() {
                           type="button"
                           onClick={() => makeMain(l)}
                           aria-pressed={mainLang === l}
-                          className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            mainLang === l ? "border-accent/60 bg-accent/10 text-fg" : "border-border text-muted hover:text-fg"
+                          className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm transition-colors ${
+                            mainLang === l ? "border-transparent bg-ai-soft text-ink" : "border-border text-muted hover:text-ink"
                           }`}
                         >
-                          {mainLang === l ? <Star className="size-3.5 fill-accent text-accent" /> : <LanguageDot name={l} />}
+                          {mainLang === l ? <Star className="size-3.5 fill-ai text-ai-text" /> : <LanguageDot name={l} />}
                           {l}
                         </button>
                       ))}
@@ -393,7 +393,7 @@ export function OnboardingForm() {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {DOMAINS.map((d) => (
                       <Chip key={d} selected={domains.includes(d)} onClick={() => toggleDomain(d)}>
-                        {domains.includes(d) && <Check className="size-3.5 text-primary" />}
+                        {domains.includes(d) && <Check className="size-3.5 text-brand-text" />}
                         {d}
                       </Chip>
                     ))}
@@ -411,7 +411,7 @@ export function OnboardingForm() {
                         <h2 className="text-xl font-semibold">Quick skill check</h2>
                         <p className="mt-1 text-sm text-muted">5 short questions about reading code. No pressure, it just helps us match you.</p>
                       </div>
-                      <button type="button" onClick={() => setQuizSkipped(true)} className="shrink-0 self-start whitespace-nowrap text-sm text-muted underline-offset-4 hover:text-fg hover:underline">
+                      <button type="button" onClick={() => setQuizSkipped(true)} className="shrink-0 self-start whitespace-nowrap text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
                         Skip for now
                       </button>
                     </header>
@@ -419,7 +419,7 @@ export function OnboardingForm() {
                     {mainLang && !QUIZ_BANK[mainLang] && (
                       <div className="rounded-lg border border-border bg-bg/50 p-3.5 text-sm">
                         <p className="text-muted">
-                          We don&apos;t have a skill check for <span className="text-fg">{mainLang}</span> yet. Pick a language you know:
+                          We don&apos;t have a skill check for <span className="text-ink">{mainLang}</span> yet. Pick a language you know:
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {QUIZ_LANGUAGES.map((l) => (
@@ -458,7 +458,7 @@ export function OnboardingForm() {
                       <h2 className="text-xl font-semibold">Your Skill Profile is ready</h2>
                       {quizDone && !quizSkipped ? (
                         <p className="mt-1 text-sm text-muted">
-                          You got <span className="font-semibold text-fg">{score}/5</span> on the {quizLang} skill check.
+                          You got <span className="font-semibold text-ink">{score}/5</span> on the {quizLang} skill check.
                           {score >= 4 ? " Excellent!" : score >= 2 ? " Nice work!" : " Good start, the levels will grow as you contribute."}
                         </p>
                       ) : (
@@ -475,7 +475,7 @@ export function OnboardingForm() {
                           </div>
                           <div className="flex items-center gap-3">
                             <LevelBars level={l.level} size="sm" />
-                            <span className="w-12 text-right font-mono text-xs text-primary">Lv {l.level}</span>
+                            <span className="w-12 text-right font-mono text-xs text-brand-text">Lv {l.level}</span>
                           </div>
                         </li>
                       ))}
@@ -488,7 +488,7 @@ export function OnboardingForm() {
                           setQuizIndex(0);
                           setAnswers([null, null, null, null, null]);
                         }}
-                        className="mt-3 text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
+                        className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
                       >
                         Retake skill check
                       </button>
@@ -497,7 +497,7 @@ export function OnboardingForm() {
                       <button
                         type="button"
                         onClick={() => setQuizSkipped(false)}
-                        className="mt-3 text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
+                        className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
                       >
                         Take the skill check
                       </button>

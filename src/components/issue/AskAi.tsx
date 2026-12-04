@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Bot, MessagesSquare, RotateCw } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
+import { CursorDot } from "@/components/Logo";
 import type { ChatMessage } from "@/lib/types";
 
 const SUGGESTIONS = ["Where do I start?", "What does this error mean?", "How do I run the project?"];
@@ -64,13 +65,13 @@ export function AskAi({
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface">
-      <header className="flex items-center gap-3 px-5 py-4 sm:px-6">
-        <span className="grid size-8 place-items-center rounded-lg bg-accent/15 text-accent">
+      <header className="flex items-center gap-3 bg-ai-soft px-5 py-4 sm:px-6">
+        <span className="grid size-8 place-items-center rounded-lg bg-surface text-ai-text">
           <MessagesSquare className="size-4" />
         </span>
         <div>
-          <h2 className="font-semibold">Stuck? Ask about this issue.</h2>
-          <p className="text-xs text-muted">Your mentor gives hints and explanations, not the finished fix.</p>
+          <h2 className="font-mono text-[15px] font-extrabold tracking-[-0.3px]"><span className="text-ai-text">✦</span> Stuck? Ask about this issue.</h2>
+          <p className="text-xs text-ink/80">Your mentor gives hints and explanations, not the finished fix.</p>
         </div>
       </header>
 
@@ -82,7 +83,7 @@ export function AskAi({
                 key={s}
                 type="button"
                 onClick={() => send(s)}
-                className="rounded-full border border-border bg-bg px-3 py-1.5 text-sm text-muted transition-colors hover:border-border-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="cursor-pointer rounded-full border-[1.5px] border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-ink"
               >
                 {s}
               </button>
@@ -93,14 +94,14 @@ export function AskAi({
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent/15 px-3.5 py-2 text-sm">{m.text}</p>
+              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-2 px-3.5 py-2 text-sm">{m.text}</p>
             </div>
           ) : (
             <div key={i} className="flex gap-2.5">
-              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-border bg-bg text-primary">
+              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-ai-soft text-ai-text">
                 <Bot className="size-3.5" />
               </span>
-              <div className="min-w-0 max-w-[90%] rounded-2xl rounded-tl-md border border-border bg-bg px-3.5 py-2.5">
+              <div className="min-w-0 max-w-[90%] rounded-2xl rounded-tl-md border border-ai/30 bg-ai-soft/60 px-3.5 py-2.5">
                 <Markdown className="!text-sm">{m.text}</Markdown>
               </div>
             </div>
@@ -109,21 +110,19 @@ export function AskAi({
 
         {sending && (
           <div className="flex gap-2.5">
-            <span className="grid size-7 place-items-center rounded-full border border-border bg-bg text-primary">
+            <span className="grid size-7 place-items-center rounded-full bg-ai-soft text-ai-text">
               <Bot className="size-3.5" />
             </span>
-            <span className="flex items-center gap-1 rounded-2xl border border-border bg-bg px-3.5 py-3" aria-label="Thinking">
-              {[0, 1, 2].map((d) => (
-                <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${d * 120}ms` }} />
-              ))}
+            <span className="flex items-center gap-2 rounded-2xl border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-muted" role="status">
+              <CursorDot className="!bg-ai" /> Thinking…
             </span>
           </div>
         )}
 
         {error && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-hard/30 bg-hard/10 px-3.5 py-2.5 text-sm">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-transparent bg-hard-soft px-3.5 py-2.5 text-sm">
             <span>{error}</span>
-            <button type="button" onClick={retry} className="inline-flex shrink-0 items-center gap-1 text-accent hover:underline">
+            <button type="button" onClick={retry} className="inline-flex shrink-0 cursor-pointer items-center gap-1 font-medium text-brand-text hover:underline">
               <RotateCw className="size-3.5" /> Retry
             </button>
           </div>
@@ -135,7 +134,7 @@ export function AskAi({
           e.preventDefault();
           send(input);
         }}
-        className="flex items-end gap-2 border-t border-border p-3"
+        className="flex items-end gap-2 border-t border-border bg-surface-2 p-3"
       >
         <label htmlFor="ask-ai" className="sr-only">Ask a question about this issue</label>
         <textarea
@@ -151,13 +150,13 @@ export function AskAi({
           rows={1}
           maxLength={1500}
           placeholder="Ask anything about this issue…"
-          className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-border bg-bg px-3 py-2.5 text-sm outline-none placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/30"
+          className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/40"
         />
         <button
           type="submit"
           disabled={!input.trim() || sending}
           aria-label="Send question"
-          className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-fg transition-all hover:brightness-110 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg bg-brand text-brand-ink transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
         >
           <ArrowUp className="size-4" />
         </button>

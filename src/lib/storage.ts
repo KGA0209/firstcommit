@@ -10,6 +10,7 @@ export const KEYS = {
   profile: "fc_profile",
   savedIssues: "fc_saved_issues",
   theme: "fc_theme",
+  issueFilters: "fc_issue_filters", // last filters used on /issues (so they are remembered)
 } as const;
 
 const CHANGE_EVENT = "fc-storage-change";

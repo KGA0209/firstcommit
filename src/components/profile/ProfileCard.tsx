@@ -1,33 +1,33 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, GraduationCap, Pencil, RotateCcw, Compass, BookOpen } from "lucide-react";
-import { Avatar, buttonClass, LanguageDot, LevelBars, Skeleton } from "@/components/ui";
+import { Download, GraduationCap, Pencil, RotateCcw, Upload } from "lucide-react";
+import { Avatar, buttonClass, EmptyState, LanguageDot, Panel, Pill, ProgressBar, Skeleton } from "@/components/ui";
+import { LogoMark } from "@/components/Logo";
 import { GithubIcon } from "@/components/GithubIcon";
 import { useToast } from "@/components/Toast";
-import { clearProfile, useProfile } from "@/lib/profile";
+import { clearProfile, getSavedIssues, useProfile } from "@/lib/profile";
 import { LEVEL_NAMES, levelReason } from "@/lib/levels";
+import { KEYS, writeJSON } from "@/lib/storage";
+import type { SavedIssue, SkillProfile } from "@/lib/types";
 
 export function ProfileCard() {
   const profile = useProfile();
   const router = useRouter();
   const toast = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   if (profile === undefined) return <ProfileSkeleton />;
 
   if (profile === null) {
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-border bg-surface px-6 py-16 text-center">
-        <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
-          <GraduationCap className="size-6" />
-        </span>
-        <h2 className="mt-4 text-lg font-semibold">No Skill Profile yet</h2>
-        <p className="mt-1 max-w-sm text-sm text-muted">Create one in about 2 minutes to get issues matched to your level.</p>
-        <Link href="/onboarding" className={buttonClass("primary", "md", "mt-6")}>
-          Create my profile <ArrowRight className="size-4" />
-        </Link>
-      </div>
+      <EmptyState
+        title="No Skill Profile yet"
+        text="Create one in about 2 minutes to get issues matched to your level."
+        action={<Link href="/onboarding" className={buttonClass("primary", "md")}>Create my profile →</Link>}
+      />
     );
   }
 
@@ -38,110 +38,142 @@ export function ProfileCard() {
     router.push("/");
   }
 
+  // Export: download the profile + journey as a JSON file (everything stays on this device otherwise)
+  function exportData() {
+    const data = { app: "FirstCommit", exportedAt: new Date().toISOString(), profile, savedIssues: getSavedIssues() };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "firstcommit-profile.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Profile exported");
+  }
+
+  // Import: read a file made by Export and replace the profile + journey in this browser
+  async function importData(file: File) {
+    try {
+      const data = JSON.parse(await file.text()) as { profile?: SkillProfile; savedIssues?: SavedIssue[] };
+      const p = data.profile;
+      if (!p || typeof p.name !== "string" || !Array.isArray(p.languages) || !Array.isArray(data.savedIssues ?? [])) {
+        throw new Error("bad file");
+      }
+      if (!window.confirm(`Replace the profile and journey in this browser with "${p.name}" from the file?`)) return;
+      writeJSON(KEYS.profile, p);
+      writeJSON(KEYS.savedIssues, data.savedIssues ?? []);
+      toast("Profile imported");
+    } catch {
+      toast("That file is not a FirstCommit export.", "info");
+    }
+  }
+
   const main = profile.languages[0];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-      {/* Header band */}
-      <div className="relative border-b border-border px-6 pb-6 pt-8 sm:px-8">
-        <div className="bg-grid absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-          <Avatar name={profile.name} src={profile.avatarUrl} size={72} />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{profile.name}</h1>
-              {profile.isDemo && (
-                <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent">Demo</span>
-              )}
-            </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <GraduationCap className="size-4" /> {profile.year}
-              </span>
-              {profile.githubUsername && (
-                <a
-                  href={`https://github.com/${profile.githubUsername}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 hover:text-fg"
-                >
-                  <GithubIcon className="size-3.5" /> @{profile.githubUsername}
-                </a>
-              )}
-            </p>
+    <div className="grid gap-5 min-[900px]:grid-cols-[280px_minmax(0,1fr)]">
+      {/* Left: who you are + level badge */}
+      <div className="space-y-4">
+        <section className="rounded-xl border border-border bg-surface p-5 text-center">
+          <div className="flex justify-center">
+            <Avatar name={profile.name} src={profile.avatarUrl} size={88} />
           </div>
-          <div className="flex gap-2">
-            <Link href="/onboarding" className={buttonClass("secondary", "sm")}>
+          <h1 className="mt-3 font-mono text-[22px] font-extrabold tracking-[-0.6px]">{profile.name}</h1>
+          <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <GraduationCap className="size-4" /> {profile.year}
+            </span>
+            {profile.githubUsername && (
+              <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-ink">
+                <GithubIcon className="size-3.5" /> @{profile.githubUsername}
+              </a>
+            )}
+          </p>
+          {profile.isDemo && <Pill tone="ai" className="mt-2">Demo profile</Pill>}
+
+          {main && (
+            // Level badge: the logo mark with your level
+            <div className="retro mt-5 flex items-center gap-3 rounded-xl bg-brand-soft p-3 text-left">
+              <LogoMark size={44} />
+              <div className="min-w-0">
+                <p className="font-mono text-lg font-extrabold leading-none text-ink">LV {main.level}</p>
+                <p className="mt-1 truncate text-[13px] text-ink">
+                  {main.name} · {LEVEL_NAMES[main.level]}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-col gap-2">
+            <Link href="/onboarding" className={buttonClass("secondary", "md")}>
               <Pencil className="size-3.5" /> Edit profile
             </Link>
-          </div>
-        </div>
-        {main && (
-          <div className="relative mt-6 inline-flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-            <LanguageDot name={main.name} />
-            <span>
-              Main language <span className="font-medium">{main.name}</span>
-            </span>
-            <span className="font-mono text-xs text-primary">
-              Level {main.level} · {LEVEL_NAMES[main.level]}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Languages */}
-      <section className="px-6 py-6 sm:px-8">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-muted">Languages</h2>
-        <ul className="mt-4 space-y-4">
-          {profile.languages.map((l) => (
-            <li key={l.name} className="grid gap-1.5 sm:grid-cols-[10rem_1fr_auto] sm:items-center sm:gap-4">
-              <span className="flex items-center gap-2 font-medium">
-                <LanguageDot name={l.name} /> {l.name}
-              </span>
-              <span className="text-sm text-muted">{levelReason(l)}</span>
-              <span className="flex items-center gap-3">
-                <LevelBars level={l.level} />
-                <span className="w-10 font-mono text-xs text-primary">Lv {l.level}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="grid border-t border-border sm:grid-cols-2">
-        <section className="px-6 py-6 sm:border-r sm:border-border sm:px-8">
-          <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wider text-muted">
-            <BookOpen className="size-4" /> Studied
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {profile.subjects.length ? (
-              profile.subjects.map((s) => (
-                <span key={s} className="rounded-full border border-border bg-bg px-3 py-1 text-sm">{s}</span>
-              ))
-            ) : (
-              <span className="text-sm text-muted">Nothing added yet</span>
-            )}
+            <Link href="/issues" className={buttonClass("ghost", "md")}>
+              Find issues for me →
+            </Link>
           </div>
         </section>
-        <section className="border-t border-border px-6 py-6 sm:border-t-0 sm:px-8">
-          <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wider text-muted">
-            <Compass className="size-4" /> Interested in
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {profile.domains.map((d) => (
-              <span key={d} className="rounded-full border border-border bg-bg px-3 py-1 text-sm">{d}</span>
+      </div>
+
+      {/* Right: skills, subjects, export/import */}
+      <div className="min-w-0 space-y-4">
+        <Panel title="Skills">
+          <ul className="space-y-4">
+            {profile.languages.map((l) => (
+              <li key={l.name}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 font-semibold">
+                    <LanguageDot name={l.name} /> {l.name}
+                  </span>
+                  <span className="font-mono text-xs font-bold">LV {l.level}</span>
+                </div>
+                <ProgressBar value={l.level / 5} label={`${l.name} level ${l.level} of 5`} className="mt-1.5" />
+                <p className="mt-1 text-[13px] text-muted">{levelReason(l)}</p>
+              </li>
             ))}
-          </div>
-        </section>
-      </div>
+          </ul>
+        </Panel>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-border bg-bg/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <button type="button" onClick={reset} className={buttonClass("ghost", "sm", "self-start")}>
-          <RotateCcw className="size-3.5" /> Reset profile
-        </button>
-        <Link href="/issues" className={buttonClass("primary", "md")}>
-          Find issues for me <ArrowRight className="size-4" />
-        </Link>
+        <div className="grid gap-4 min-[760px]:grid-cols-2">
+          <Panel title="Studied">
+            <div className="flex flex-wrap gap-1.5">
+              {profile.subjects.length ? profile.subjects.map((s) => <Pill key={s}>{s}</Pill>) : <span className="text-sm text-muted">Nothing added yet</span>}
+            </div>
+          </Panel>
+          <Panel title="Interested in">
+            <div className="flex flex-wrap gap-1.5">
+              {profile.domains.map((d) => (
+                <Pill key={d}>{d}</Pill>
+              ))}
+            </div>
+          </Panel>
+        </div>
+
+        <Panel title="Your data">
+          <p className="text-[13px] text-muted">Your profile and journey live only in this browser. Export them to a file to keep a copy or move to another device.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={exportData} className={buttonClass("secondary", "sm")}>
+              <Download className="size-3.5" /> Export
+            </button>
+            <button type="button" onClick={() => fileRef.current?.click()} className={buttonClass("secondary", "sm")}>
+              <Upload className="size-3.5" /> Import
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              aria-label="Import a FirstCommit profile file"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importData(f);
+                e.target.value = "";
+              }}
+            />
+            <button type="button" onClick={reset} className={buttonClass("ghost", "sm", "ml-auto")}>
+              <RotateCcw className="size-3.5" /> Reset profile
+            </button>
+          </div>
+        </Panel>
       </div>
     </div>
   );
@@ -149,17 +181,12 @@ export function ProfileCard() {
 
 function ProfileSkeleton() {
   return (
-    <div className="space-y-6 rounded-2xl border border-border bg-surface p-8" aria-hidden="true">
-      <div className="flex items-center gap-5">
-        <Skeleton className="size-[72px] rounded-full" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-4 w-32" />
-        </div>
+    <div className="grid gap-5 min-[900px]:grid-cols-[280px_minmax(0,1fr)]" aria-hidden="true">
+      <Skeleton className="h-96 rounded-xl" />
+      <div className="space-y-4">
+        <Skeleton className="h-56 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
       </div>
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-5/6" />
-      <Skeleton className="h-4 w-2/3" />
     </div>
   );
 }

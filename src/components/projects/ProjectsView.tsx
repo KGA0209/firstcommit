@@ -3,19 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CircleDot, Clock, ExternalLink, FolderSearch, Info, Star, ThumbsUp } from "lucide-react";
-import { buttonClass, Chip, ErrorState, LanguageDot, Skeleton } from "@/components/ui";
+import { ArrowRight, CircleDot, Clock, ExternalLink, Info, Star } from "lucide-react";
+import { buttonClass, EmptyState, ErrorState, LanguageDot, Note, Skeleton } from "@/components/ui";
+import { Dropdown } from "@/components/Dropdown";
 import { GithubIcon } from "@/components/GithubIcon";
 import { Term } from "@/components/Glossed";
-import { timeAgo } from "@/components/issues/IssueCard";
+import { formatStars, timeAgo } from "@/components/issues/IssueRow";
 import { useProfile } from "@/lib/profile";
 import { DOMAIN_LANGUAGES, DOMAIN_TOPICS, DOMAINS, LANGUAGES } from "@/lib/constants";
 import type { Project, ProjectsResponse, SkillProfile } from "@/lib/types";
 import fallbackProjects from "@/data/fallback-projects.json";
-
-function formatStars(n: number) {
-  return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
-}
 
 function inDomain(p: Project, domain: string) {
   if (p.language && DOMAIN_LANGUAGES[domain]?.includes(p.language)) return true;
@@ -77,131 +74,113 @@ export function ProjectsView() {
 
   return (
     <div>
-      {/* Domain tabs */}
-      <div role="tablist" aria-label="Domain" className="no-scrollbar -mx-4 flex justify-between overflow-x-auto border-b border-border px-2 sm:mx-0 sm:justify-start sm:gap-1 sm:px-0">
-        {DOMAINS.map((d) => (
-          <button
-            key={d}
-            role="tab"
-            type="button"
-            aria-selected={d === domain}
-            onClick={() => setPicked((p) => ({ ...p, domain: d }))}
-            className={`relative h-11 shrink-0 whitespace-nowrap px-2 text-[13px] transition-colors sm:px-3.5 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
-              d === domain ? "font-medium text-fg" : "text-muted hover:text-fg"
-            }`}
-          >
-            {d}
-            {d === domain && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}
-          </button>
-        ))}
-      </div>
-
-      {/* Language chips */}
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-sm text-muted">Language</span>
-        {languageOptions.map((l) => (
-          <Chip key={l} selected={l === language} onClick={() => setPicked((p) => ({ ...p, language: l }))}>
-            <LanguageDot name={l} /> {l}
-          </Chip>
-        ))}
+      {/* Filter bar */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Dropdown
+          label="Domain"
+          value={domain}
+          options={DOMAINS.map((d) => ({ value: d, label: d }))}
+          display={`Domain: ${domain}`}
+          onChange={(d) => setPicked((p) => ({ ...p, domain: d }))}
+        />
+        <Dropdown
+          label="Language"
+          value={language}
+          options={languageOptions.map((l) => ({ value: l, label: l }))}
+          onChange={(l) => setPicked((p) => ({ ...p, language: l }))}
+        />
+        <span className="text-[13px] text-muted min-[760px]:ml-auto">Ranked by fit and activity, never by brand.</span>
       </div>
 
       {profile === null && (
-        <p className="mt-5 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-3 text-sm">
-          <Info className="mt-0.5 size-4 shrink-0 text-accent" />
+        <Note tone="ai" className="mb-4">
+          <Info className="mt-0.5 size-4 shrink-0 text-ai-text" />
           <span>
-            <Link href="/onboarding" className="font-medium text-accent hover:underline">Create your Skill Profile</Link> to get
+            <Link href="/onboarding" className="font-semibold text-brand-text hover:underline">Create your Skill Profile</Link> to get
             projects picked for your languages and level.
           </span>
-        </p>
+        </Note>
       )}
 
       {!loading && data.res?.note && (
-        <p className="mt-5 flex items-start gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
-          <Info className="mt-0.5 size-4 shrink-0 text-accent" /> {data.res.note}
-        </p>
+        <Note className="mb-4">
+          <Info className="mt-0.5 size-4 shrink-0 text-ai-text" /> {data.res.note}
+        </Note>
       )}
 
-      <div className="mt-6">
-        {loading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <ProjectSkeleton key={i} />
-            ))}
-          </div>
-        ) : data.error ? (
-          <ErrorState title="Couldn't load projects" message={data.error} onRetry={() => setRetry((r) => r + 1)} />
-        ) : data.res && data.res.projects.length === 0 ? (
-          <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-14 text-center">
-            <span className="mb-4 grid size-11 place-items-center rounded-full bg-surface-2 text-muted">
-              <FolderSearch className="size-5" />
-            </span>
-            <h3 className="font-semibold">No projects found</h3>
-            <p className="mt-1 max-w-sm text-sm text-muted">
-              No active {domain === "Any" ? "" : `${domain} `}projects in {language} with beginner issues right now. Try the
-              &ldquo;Any&rdquo; tab or another language.
-            </p>
-            <button type="button" onClick={() => setPicked((p) => ({ ...p, domain: "Any" }))} className={buttonClass("secondary", "sm", "mt-5")}>
+      {loading ? (
+        <div className="grid grid-cols-1 gap-3 min-[1100px]:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <ProjectSkeleton key={i} />
+          ))}
+        </div>
+      ) : data.error ? (
+        <ErrorState title="Couldn't load projects" message={data.error} onRetry={() => setRetry((r) => r + 1)} />
+      ) : data.res && data.res.projects.length === 0 ? (
+        <EmptyState
+          title="No projects found"
+          text={`No active ${domain === "Any" ? "" : `${domain} `}projects in ${language} with beginner issues right now. Try “Any” or another language.`}
+          action={
+            <button type="button" onClick={() => setPicked((p) => ({ ...p, domain: "Any" }))} className={buttonClass("secondary", "sm")}>
               Show any domain
             </button>
-          </div>
-        ) : (
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {data.res?.projects.map((p) => (
-              <li key={p.id}>
-                <ProjectCard project={p} why={whyItFits(p, profile ?? null, domain)} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          }
+        />
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 min-[1100px]:grid-cols-2">
+          {data.res?.projects.map((p, i) => (
+            <li key={p.id} className="fc-row-in" style={{ "--i": i } as React.CSSProperties}>
+              <ProjectCard project={p} why={whyItFits(p, profile ?? null, domain)} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 function ProjectCard({ project: p, why }: { project: Project; why: string }) {
   return (
-    <article className="group flex h-full flex-col rounded-xl border border-border bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lg hover:shadow-black/20">
+    <article className="flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-colors hover:border-ink">
       <div className="flex items-center gap-3">
         <Image
           src={p.avatarUrl}
           alt={`${p.owner} avatar`}
           width={36}
           height={36}
-          className="size-9 shrink-0 rounded-lg border border-border bg-bg"
+          className="size-9 shrink-0 rounded-lg border border-border bg-surface-2"
           unoptimized // loads straight from GitHub (see Avatar in ui.tsx)
         />
         <div className="min-w-0">
           <p className="truncate text-xs text-muted">{p.owner}</p>
-          <h3 className="truncate font-semibold">{p.name}</h3>
+          <h3 className="truncate font-mono text-[15px] font-extrabold tracking-[-0.3px]">{p.name}</h3>
         </div>
       </div>
 
-      <p className="mt-3 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted">{p.description || "No description."}</p>
+      <p className="mt-2.5 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted">{p.description || "No description."}</p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
         <span className="inline-flex items-center gap-1"><Star className="size-3.5" /> {formatStars(p.stars)}</span>
         {p.language && (
-          <span className="inline-flex items-center gap-1.5"><LanguageDot name={p.language} /> {p.language}</span>
+          <span className="inline-flex items-center gap-1.5"><LanguageDot name={p.language} className="size-2" /> {p.language}</span>
         )}
-        <span className="inline-flex items-center gap-1 text-primary">
+        <span className="inline-flex items-center gap-1 font-semibold text-ok-text">
           <CircleDot className="size-3.5" />
           {p.goodFirstIssues === null ? "5+" : p.goodFirstIssues}{" "}
           <Term id="good-first-issue">good first issue{p.goodFirstIssues === 1 ? "" : "s"}</Term>
         </span>
         <span className="inline-flex items-center gap-1"><Clock className="size-3.5" /> {timeAgo(p.pushedAt)}</span>
-      </div>
-
-      <p className="mt-4 flex items-start gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs leading-relaxed text-fg">
-        <ThumbsUp className="mt-px size-3.5 shrink-0 text-primary" />
-        <span><span className="font-medium">Why it fits you:</span> {why}</span>
       </p>
 
-      <div className="mt-auto flex flex-wrap gap-2 pt-5">
-        <Link href={`/issues?repo=${encodeURIComponent(p.fullName)}`} className={buttonClass("primary", "sm", "flex-1")}>
+      <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] leading-relaxed text-ink">
+        <span className="font-semibold">Why it fits you:</span> {why}
+      </p>
+
+      <div className="mt-auto flex flex-wrap gap-2 pt-4">
+        <Link href={`/issues?repo=${encodeURIComponent(p.fullName)}`} className={buttonClass("secondary", "sm", "flex-1")}>
           See beginner issues <ArrowRight className="size-3.5" />
         </Link>
-        <a href={p.url} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")} aria-label={`Open ${p.fullName} on GitHub`}>
+        <a href={p.url} target="_blank" rel="noreferrer" className={buttonClass("ghost", "sm")} aria-label={`Open ${p.fullName} on GitHub`}>
           <GithubIcon /> <ExternalLink className="size-3.5" />
         </a>
       </div>
@@ -211,7 +190,7 @@ function ProjectCard({ project: p, why }: { project: Project; why: string }) {
 
 function ProjectSkeleton() {
   return (
-    <div className="rounded-xl border border-border bg-surface p-5">
+    <div className="rounded-xl border border-border bg-surface p-4">
       <div className="flex items-center gap-3">
         <Skeleton className="size-9 rounded-lg" />
         <div className="space-y-1.5">

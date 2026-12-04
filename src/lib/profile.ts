@@ -132,7 +132,7 @@ export function setIssueStatus(key: string, status: JourneyStatus): LevelUp | nu
   const profile = readJSON<SkillProfile | null>(KEYS.profile, null);
   const language = item.language || profile?.languages[0]?.name;
   if (!profile || !language) {
-    celebrate({ title: "Merged! 🎉", message: "Your first contribution is in. Amazing work." });
+    celebrate({ title: "Merged!", message: "Your first contribution is in. Amazing work." });
     return null;
   }
   const current = profile.languages.find((l) => l.name === language);
@@ -149,7 +149,7 @@ export function setIssueStatus(key: string, status: JourneyStatus): LevelUp | nu
   const result: LevelUp = { language, level, maxed: oldLevel >= 5 };
   celebrate(
     result.maxed
-      ? { title: "Merged! 🎉", message: `${language} is already at the top level (5). You're on fire.` }
+      ? { title: "Merged!", message: `${language} is already at the top level (5). You're on fire.` }
       : { title: "Level up!", message: `${language} is now Level ${level}.`, level },
   );
   return result;

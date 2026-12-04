@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { ErrorState, Skeleton } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
+import { CursorDot } from "@/components/Logo";
 import { Markdown } from "@/components/Markdown";
 import { Glossed } from "@/components/Glossed";
 import type { ExplainResponse } from "@/lib/types";
@@ -28,17 +29,19 @@ function Section({
   icon: Icon,
   title,
   hint,
+  index = 0,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   hint?: string;
+  index?: number;
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-border px-5 py-5 sm:px-6">
-      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
-        <span className="grid size-7 place-items-center rounded-md border border-border bg-bg text-primary">
+    <section className={`fc-step-in px-5 py-5 sm:px-6 ${index > 0 ? "border-t border-border" : ""}`} style={{ "--i": index } as React.CSSProperties}>
+      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
+        <span className="grid size-7 place-items-center rounded-md bg-ai-soft text-ai-text">
           <Icon className="size-3.5" />
         </span>
         <Glossed text={title} />
@@ -119,14 +122,14 @@ export function Explainer({
   const ex = !loading ? data.result?.explanation : undefined;
 
   return (
-    <div id="explainer" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-surface">
-      <header className="flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
-        <span className="grid size-8 place-items-center rounded-lg bg-primary/15 text-primary">
-          <Sparkles className="size-4" />
+    <div id="explainer" className="retro scroll-mt-24 overflow-hidden rounded-xl bg-surface">
+      <header className="flex flex-wrap items-center gap-3 border-b-2 border-outline bg-ai-soft px-5 py-4 sm:px-6">
+        <span className="grid size-8 place-items-center rounded-lg bg-surface font-bold text-ai-text" aria-hidden="true">
+          ✦
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">Explain this issue</h2>
-          <p className="text-xs text-muted">
+          <h2 className="font-mono text-[15px] font-extrabold tracking-[-0.3px]">Explain this issue</h2>
+          <p className="text-xs text-ink/80">
             {loading
               ? "Reading the issue, comments, README and CONTRIBUTING…"
               : data.result
@@ -138,14 +141,17 @@ export function Explainer({
           type="button"
           onClick={() => setRun((r) => r + 1)}
           disabled={loading}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs text-muted transition-colors hover:border-border-strong hover:text-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-[1.5px] border-border bg-surface px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink disabled:opacity-50"
         >
-          <RotateCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} /> Regenerate
+          <RotateCw className="size-3.5" /> Regenerate
         </button>
       </header>
 
       {loading && (
-        <div className="space-y-6 border-t border-border px-5 py-6 sm:px-6" aria-label="Loading explanation">
+        <div className="space-y-6 px-5 py-6 sm:px-6" aria-label="Loading explanation">
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <CursorDot className="!bg-ai" /> ✦ Explaining in simple words…
+          </p>
           {[0, 1, 2].map((i) => (
             <div key={i} className="space-y-2.5">
               <Skeleton className="h-4 w-40" />
@@ -158,7 +164,7 @@ export function Explainer({
       )}
 
       {!loading && data.error && (
-        <div className="border-t border-border p-5">
+        <div className="p-5">
           <ErrorState title="Couldn't explain this issue" message={data.error} onRetry={() => setRun((r) => r + 1)} />
         </div>
       )}
@@ -166,8 +172,8 @@ export function Explainer({
       {!loading && ex && (
         <>
           {data.result?.note && (
-            <p className="flex items-start gap-2 border-t border-border bg-accent/5 px-5 py-2.5 text-xs text-muted sm:px-6">
-              <Info className="mt-px size-3.5 shrink-0 text-accent" />
+            <p className="flex items-start gap-2 bg-surface-2 px-5 py-2.5 text-xs text-muted sm:px-6">
+              <Info className="mt-px size-3.5 shrink-0 text-ai-text" />
               <span>
                 {data.result.note}
                 {busy && !autoRetried && " Trying AI again in a few seconds…"}
@@ -175,15 +181,15 @@ export function Explainer({
             </p>
           )}
 
-          <Section icon={Sparkles} title="In simple words">
+          <Section icon={Sparkles} title="In simple words" index={0}>
             <p className="text-[15px] leading-relaxed">{ex.summary}</p>
           </Section>
 
-          <Section icon={ListChecks} title="What to do">
+          <Section icon={ListChecks} title="What to do" index={1}>
             <ol className="space-y-2.5">
               {ex.whatToDo.map((step, i) => (
                 <li key={i} className="flex gap-3 text-sm leading-relaxed">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-[11px] text-muted">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-[11px] font-bold text-muted">
                     {i + 1}
                   </span>
                   <Markdown className="!text-sm">{step}</Markdown>
@@ -192,11 +198,11 @@ export function Explainer({
             </ol>
           </Section>
 
-          <Section icon={FileCode} title="Files to look at" hint="Best guesses. Check before editing.">
+          <Section icon={FileCode} title="Files to look at" hint="Best guesses. Check before editing." index={2}>
             {ex.likelyFiles.length ? (
               <ul className="flex flex-wrap gap-2">
                 {ex.likelyFiles.map((f) => (
-                  <li key={f} className="rounded-md border border-border bg-bg px-2 py-1 font-mono text-xs">{f}</li>
+                  <li key={f} className="rounded-md border border-border bg-surface-2 px-2 py-1 font-mono text-xs">{f}</li>
                 ))}
               </ul>
             ) : (
@@ -205,10 +211,10 @@ export function Explainer({
           </Section>
 
           {ex.conceptsToKnow.length > 0 && (
-            <Section icon={Lightbulb} title="Concepts to know">
+            <Section icon={Lightbulb} title="Concepts to know" index={3}>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {ex.conceptsToKnow.map((c) => (
-                  <li key={c.name} className="rounded-lg border border-border bg-bg p-3">
+                  <li key={c.name} className="rounded-lg border border-border bg-surface-2 p-3">
                     <p className="text-sm font-medium">{c.name}</p>
                     <p className="mt-1 text-xs leading-relaxed text-muted">{c.why}</p>
                   </li>
@@ -217,7 +223,7 @@ export function Explainer({
             </Section>
           )}
 
-          <Section icon={Terminal} title="Setup steps" hint="From the README / CONTRIBUTING">
+          <Section icon={Terminal} title="Setup steps" hint="From the README / CONTRIBUTING" index={4}>
             <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed marker:text-muted">
               {ex.setupSteps.map((s, i) => (
                 <li key={i}>
@@ -228,10 +234,10 @@ export function Explainer({
           </Section>
 
           {ex.questionsForMaintainer.length > 0 && (
-            <Section icon={MessageCircleQuestionMark} title="Ask the maintainer first">
+            <Section icon={MessageCircleQuestionMark} title="Ask the maintainer first" index={5}>
               <ul className="space-y-2">
                 {ex.questionsForMaintainer.map((q) => (
-                  <li key={q} className="flex items-start gap-2 rounded-lg border border-border bg-bg py-2 pl-3 pr-1.5 text-sm">
+                  <li key={q} className="flex items-start gap-2 rounded-lg border border-border bg-surface-2 py-2 pl-3 pr-1.5 text-sm">
                     <span className="flex-1 leading-relaxed">{q}</span>
                     <CopyButton text={q} label="Copy question" />
                   </li>

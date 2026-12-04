@@ -44,14 +44,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.18 }}
-              className="pointer-events-auto flex items-center gap-2 rounded-lg border border-border-strong bg-surface-2 px-3.5 py-2.5 text-sm shadow-lg shadow-black/30"
+              className="pointer-events-auto flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm shadow-lg"
             >
               {t.kind === "success" ? (
-                <span className="grid size-5 place-items-center rounded-full bg-primary/15 text-primary">
+                <span className="grid size-5 place-items-center rounded-full bg-ok-soft text-ok-text">
                   <Check className="size-3.5" />
                 </span>
               ) : (
-                <Info className="size-4 text-accent" />
+                <Info className="size-4 text-ai-text" />
               )}
               {t.message}
             </motion.div>

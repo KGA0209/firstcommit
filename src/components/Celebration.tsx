@@ -8,14 +8,19 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GitMerge, X } from "lucide-react";
-import { LevelBars } from "./ui";
+import { LevelBars, LevelChip } from "./ui";
 import type { CelebrateDetail } from "@/lib/profile";
 
-const COLORS = ["#3FB950", "#2F81F7", "#D29922", "#F85149", "#A371F7", "#E6EDF3"];
+// Confetti in the brand colors: orange, teal (success) and yellow (highlight), read from the theme.
+function brandColors() {
+  const css = getComputedStyle(document.documentElement);
+  return ["--brand", "--ok", "--hl", "--brand"].map((v) => css.getPropertyValue(v).trim()).filter(Boolean);
+}
 
 function runConfetti(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
+  const COLORS = brandColors();
   const dpr = window.devicePixelRatio || 1;
   canvas.width = window.innerWidth * dpr;
   canvas.height = window.innerHeight * dpr;
@@ -97,24 +102,25 @@ export function Celebration() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="fixed inset-x-4 top-20 z-[71] mx-auto max-w-sm rounded-2xl border border-primary/40 bg-surface p-6 text-center shadow-2xl shadow-black/40"
+            className="retro fixed inset-x-4 top-20 z-[71] mx-auto max-w-sm rounded-xl bg-surface p-6 text-center"
           >
             <button
               type="button"
               onClick={() => setDetail(null)}
               aria-label="Close"
-              className="absolute right-3 top-3 grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="absolute right-3 top-3 grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
             >
               <X className="size-4" />
             </button>
-            <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary/15 text-primary ring-8 ring-primary/5">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-ok-soft text-ok-text">
               <GitMerge className="size-7" />
             </span>
-            <p className="mt-4 text-xl font-semibold tracking-tight">{detail.title}</p>
+            <p className="mt-4 font-mono text-xl font-extrabold tracking-[-0.6px]">{detail.title}</p>
             <p className="mt-1 text-muted">{detail.message}</p>
             {detail.level !== undefined && (
-              <div className="mt-4 flex justify-center">
-                <LevelBars level={detail.level} />
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <LevelChip level={detail.level} className="fc-pulse" />
+                <LevelBars level={detail.level} size="sm" />
               </div>
             )}
           </motion.div>

@@ -1,34 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Bookmark,
-  ChevronDown,
-  CircleDot,
-  ExternalLink,
-  Info,
-  Lock,
-  MessageSquare,
-  Star,
-  UserCheck,
-} from "lucide-react";
-import { buttonClass, DifficultyBadge, ErrorState, LanguageDot, Skeleton } from "@/components/ui";
+import { Bookmark, ExternalLink, Info, Lock, MessageSquare, Star, UserCheck } from "lucide-react";
+import { buttonClass, DifficultyBadge, ErrorState, FitsChip, LanguageDot, PageHeader, Panel, Pill, Skeleton } from "@/components/ui";
+import { CursorLoader } from "@/components/Logo";
+import { Dropdown } from "@/components/Dropdown";
 import { GithubIcon } from "@/components/GithubIcon";
 import { Markdown } from "@/components/Markdown";
 import { useToast } from "@/components/Toast";
-import { timeAgo } from "@/components/issues/IssueCard";
+import { formatStars, timeAgo } from "@/components/issues/IssueRow";
 import { Explainer } from "./Explainer";
 import { PrChecklist } from "./PrChecklist";
 import { AskAi } from "./AskAi";
 import { saveIssueDetail, setIssueStatus, STATUS_LABELS, useProfile, useSavedIssues } from "@/lib/profile";
+import { checklistDone, CHECKLIST_STEPS } from "@/lib/journey";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { fitsLevel } from "@/lib/levels";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
 import type { FeedIssue, IssueDetail, JourneyStatus } from "@/lib/types";
 
 type Load = { key: string; detail?: IssueDetail; error?: { message: string; notFound: boolean } };
+type Tab = "overview" | "explain" | "checklist" | "ask";
+
+const TABS: { id: Tab; label: string; ai?: boolean }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "explain", label: "Explain", ai: true },
+  { id: "checklist", label: "Checklist" },
+  { id: "ask", label: "Ask AI", ai: true },
+];
 
 export function IssueDetailView({ owner, repo, number }: { owner: string; repo: string; number: number }) {
   const profile = useProfile();
@@ -36,6 +36,8 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
   const toast = useToast();
   const [load, setLoad] = useState<Load | null>(null);
   const [retry, setRetry] = useState(0);
+  const [tab, setTab] = useState<Tab>("explain");
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ overview: null, explain: null, checklist: null, ask: null });
   const key = `${owner}/${repo}#${number}:${retry}`;
 
   useEffect(() => {
@@ -88,18 +90,25 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
   const ai = useAiDifficulty(asFeedIssue, level);
   const difficulty = asFeedIssue[0] ? ai.get(asFeedIssue[0]) : undefined;
 
-  if (!load || load.key !== key) return <DetailSkeleton />;
+  const crumbs = [
+    { label: "Home", href: "/home" },
+    { label: "Issues", href: "/issues" },
+    { label: `${repo}#${number}` },
+  ];
+
+  if (!load || load.key !== key) return <DetailSkeleton crumbs={crumbs} />;
 
   if (load.error || !detail) {
     return (
       <div className="mx-auto max-w-xl">
+        <PageHeader crumbs={crumbs} title="Issue" />
         <ErrorState
           title={load.error?.notFound ? "Issue not found" : "Couldn't load this issue"}
           message={load.error?.message ?? "Something went wrong."}
           onRetry={load.error?.notFound ? undefined : () => setRetry((r) => r + 1)}
         />
         <div className="mt-4 text-center">
-          <Link href="/issues" className="text-sm text-accent hover:underline">Back to issues</Link>
+          <Link href="/issues" className="text-sm font-medium text-brand-text hover:underline">Back to issues</Link>
         </div>
       </div>
     );
@@ -107,157 +116,210 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
 
   const savedItem = saved?.find((s) => s.key === detail.key);
   const free = detail.state === "open" && !detail.assignee;
+  const fits = difficulty ? fitsLevel(difficulty.level, level) : false;
 
   function save() {
     saveIssueDetail({ ...detail!, language: detail!.repoInfo.language, difficulty: difficulty?.level });
     toast("Saved to Journey");
   }
 
+  // Tabs: arrow keys move between them (standard tab pattern)
+  function onTabKey(e: React.KeyboardEvent, i: number) {
+    const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const next = TABS[(i + dir + TABS.length) % TABS.length].id;
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  }
+
+  const statusLine = free ? (
+    <Pill tone="ok">Free to take</Pill>
+  ) : detail.state !== "open" ? (
+    <Pill tone="hard"><Lock className="size-3" /> Closed</Pill>
+  ) : (
+    <Pill tone="med"><UserCheck className="size-3" /> Assigned to {detail.assignee}</Pill>
+  );
+
+  const repoPanel = (
+    <Panel title="Repository">
+      <a href={detail.repoInfo.url} target="_blank" rel="noreferrer" className="font-semibold hover:text-brand-text">
+        {detail.owner}/{detail.repo}
+      </a>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+        <span className="inline-flex items-center gap-1"><Star className="size-3.5" /> {formatStars(detail.repoInfo.stars)}</span>
+        {detail.repoInfo.language && (
+          <span className="inline-flex items-center gap-1.5"><LanguageDot name={detail.repoInfo.language} className="size-2" /> {detail.repoInfo.language}</span>
+        )}
+      </p>
+      {detail.repoInfo.description && <p className="mt-2 text-[13px] leading-relaxed text-muted">{detail.repoInfo.description}</p>}
+      {detail.repoInfo.topics.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {detail.repoInfo.topics.slice(0, 6).map((t) => (
+            <Pill key={t}>{t}</Pill>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+
   return (
     <div>
-      {/* Header */}
-      <header className="mb-8">
-        <Link href="/issues" className={buttonClass("ghost", "sm", "-ml-3 mb-4")}>
-          <ArrowLeft className="size-4" /> Back to issues
-        </Link>
+      <PageHeader crumbs={crumbs} title={<span className="block text-[22px] leading-tight">{detail.title}</span>} />
+      <p className="-mt-3 mb-5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted">
+        <span className="font-mono">#{detail.number}</span>
+        <span>·</span>
+        <b className="font-semibold text-ink">{detail.owner}/{detail.repo}</b>
+        <span>·</span>
+        <span className="inline-flex items-center gap-1"><MessageSquare className="size-3.5" /> {detail.comments}</span>
+        <span>·</span>
+        <span>updated {timeAgo(detail.updatedAt)}</span>
+        <span className="ml-1">{statusLine}</span>
+      </p>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          <a href={detail.repoInfo.url} target="_blank" rel="noreferrer" className="font-mono hover:text-fg">
-            {detail.owner}/<span className="text-fg">{detail.repo}</span>
-          </a>
-          <span className="inline-flex items-center gap-1"><Star className="size-3.5" /> {detail.repoInfo.stars.toLocaleString("en-US")}</span>
-          {detail.repoInfo.language && (
-            <span className="inline-flex items-center gap-1.5"><LanguageDot name={detail.repoInfo.language} /> {detail.repoInfo.language}</span>
-          )}
-        </div>
+      {detail.source === "fallback" && (
+        <p className="mb-5 flex items-start gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-ai-text" /> Showing a saved copy of this issue. GitHub is unavailable right now.
+        </p>
+      )}
 
-        <h1 className="mt-3 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-          {detail.title} <span className="font-normal text-muted">#{detail.number}</span>
-        </h1>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {difficulty && <DifficultyBadge info={difficulty} />}
-          {difficulty && fitsLevel(difficulty.level, level) && (
-            <span className="inline-flex h-6 items-center rounded-md bg-accent/10 px-2 text-xs text-accent">Fits your level</span>
-          )}
-          {free ? (
-            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-primary/10 px-2 text-xs text-primary">
-              <CircleDot className="size-3" /> Free to take
-            </span>
-          ) : detail.state !== "open" ? (
-            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-hard/10 px-2 text-xs text-hard">
-              <Lock className="size-3" /> Closed
-            </span>
-          ) : (
-            <span className="inline-flex h-6 items-center gap-1 rounded-md bg-medium/10 px-2 text-xs text-medium">
-              <UserCheck className="size-3" /> Assigned to {detail.assignee}
-            </span>
-          )}
-          {detail.labels.slice(0, 4).map((l) => (
-            <span key={l.name} className="inline-flex h-6 items-center gap-1.5 rounded-full border border-border px-2 text-[11px] text-muted">
-              <span className="size-1.5 rounded-full" style={{ background: `#${l.color}` }} />
-              {l.name}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1 text-xs text-muted">
-            <MessageSquare className="size-3.5" /> {detail.comments} · updated {timeAgo(detail.updatedAt)}
-          </span>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {savedItem ? (
-            <label className="relative inline-flex items-center">
-              <span className="sr-only">Journey status</span>
-              <select
-                value={savedItem.status}
-                onChange={(e) => {
-                  const status = e.target.value as JourneyStatus;
-                  // setIssueStatus also handles the level-up + confetti when set to Merged
-                  if (!setIssueStatus(detail.key, status)) toast(`Status: ${STATUS_LABELS[status]}`);
-                }}
-                className="h-10 appearance-none rounded-lg border border-primary/50 bg-primary/10 pl-3.5 pr-9 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {(Object.keys(STATUS_LABELS) as JourneyStatus[]).map((s) => (
-                  <option key={s} value={s} className="bg-surface">
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted" />
-            </label>
-          ) : (
-            <button type="button" onClick={save} className={buttonClass("primary", "md")}>
-              <Bookmark className="size-4" /> Save to Journey
-            </button>
-          )}
-          <a href={detail.url} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md")}>
-            <GithubIcon /> Open on GitHub <ExternalLink className="size-3.5" />
-          </a>
-        </div>
-
-        {detail.source === "fallback" && (
-          <p className="mt-4 flex items-start gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
-            <Info className="mt-0.5 size-4 shrink-0 text-accent" /> Showing a saved copy of this issue. GitHub is unavailable right now.
-          </p>
-        )}
-      </header>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-6">
-          <Explainer owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} />
-
-          {/* Original issue */}
-          <details className="group overflow-hidden rounded-xl border border-border bg-surface">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
-              <span>
-                <span className="font-semibold">Original issue</span>
-                <span className="ml-2 text-xs text-muted">opened by @{detail.author} · {timeAgo(detail.createdAt)}</span>
-              </span>
-              <ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="border-t border-border px-5 py-5 sm:px-6">
-              {detail.body ? <Markdown>{detail.body}</Markdown> : <p className="text-sm text-muted">No description.</p>}
+      <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_290px]">
+        {/* Right sidebar (shown first on phones so Save is easy to reach) */}
+        <aside className="min-w-0 space-y-3.5 min-[1100px]:order-2">
+          <Panel title="Difficulty">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {difficulty && <DifficultyBadge info={difficulty} />}
+              {fits && <FitsChip />}
             </div>
-          </details>
+            {difficulty?.reason && <p className="mt-2 text-[13px] leading-relaxed text-muted">{difficulty.reason}</p>}
+            {difficulty?.estimatedHours !== undefined && (
+              <p className="mt-1 text-[13px] text-muted">About {difficulty.estimatedHours} hour{difficulty.estimatedHours === 1 ? "" : "s"} for you</p>
+            )}
+          </Panel>
 
-          <AskAi owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} />
-        </div>
+          <Panel title="Your journey">
+            {savedItem ? (
+              <>
+                <Dropdown<JourneyStatus>
+                  label="Journey status"
+                  value={savedItem.status}
+                  options={(Object.keys(STATUS_LABELS) as JourneyStatus[]).map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
+                  display={`Status: ${STATUS_LABELS[savedItem.status]}`}
+                  className="w-full justify-between"
+                  onChange={(status) => {
+                    // setIssueStatus also handles the level-up + confetti when set to Merged
+                    if (!setIssueStatus(detail.key, status)) toast(`Status: ${STATUS_LABELS[status]}`);
+                  }}
+                />
+                <p className="mt-2 text-[13px] text-muted">
+                  Checklist {checklistDone(savedItem)} of {CHECKLIST_STEPS.length}
+                </p>
+              </>
+            ) : (
+              <button type="button" onClick={save} className={buttonClass("primary", "md", "w-full")}>
+                <Bookmark className="size-4" /> Save to Journey
+              </button>
+            )}
+            <a href={detail.url} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "mt-2.5 w-full")}>
+              <GithubIcon /> Open on GitHub <ExternalLink className="size-3.5" />
+            </a>
+          </Panel>
 
-        <aside className="min-w-0 space-y-6">
-          <PrChecklist detail={detail} username={profile?.githubUsername} difficulty={difficulty} />
-          {detail.repoInfo.description && (
-            <div className="rounded-xl border border-border bg-surface p-5">
-              <h2 className="text-sm font-semibold">About {detail.repo}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{detail.repoInfo.description}</p>
-              {detail.repoInfo.topics.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {detail.repoInfo.topics.slice(0, 6).map((t) => (
-                    <span key={t} className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] text-accent">{t}</span>
+          <div className="hidden space-y-3.5 min-[1100px]:block">
+            {repoPanel}
+            {detail.labels.length > 0 && (
+              <Panel title="Labels">
+                <div className="flex flex-wrap gap-1.5">
+                  {detail.labels.map((l) => (
+                    <Pill key={l.name}>{l.name}</Pill>
                   ))}
                 </div>
+              </Panel>
+            )}
+          </div>
+        </aside>
+
+        {/* Left: tabs */}
+        <div className="min-w-0 min-[1100px]:order-1">
+          <div role="tablist" aria-label="Issue sections" className="no-scrollbar mb-4 flex gap-0.5 overflow-x-auto border-b border-border min-[760px]:gap-1">
+            {TABS.map((t, i) => {
+              const on = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  ref={(el) => {
+                    tabRefs.current[t.id] = el;
+                  }}
+                  id={`tab-${t.id}`}
+                  role="tab"
+                  type="button"
+                  aria-selected={on}
+                  aria-controls={`panel-${t.id}`}
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => setTab(t.id)}
+                  onKeyDown={(e) => onTabKey(e, i)}
+                  className={`relative h-10 shrink-0 cursor-pointer whitespace-nowrap px-2 text-[13px] transition-colors min-[760px]:px-3 min-[760px]:text-sm focus-visible:outline-offset-[-2px] ${
+                    on ? "font-bold text-ink" : "font-medium text-muted hover:text-ink"
+                  }`}
+                >
+                  {t.ai && <span className="mr-1 text-ai-text" aria-hidden="true">✦</span>}
+                  {t.label}
+                  {t.id === "checklist" && savedItem && (
+                    <span className="ml-1.5 rounded-[5px] bg-surface-2 px-1.5 font-mono text-[11px] font-semibold text-muted">
+                      {checklistDone(savedItem)}/{CHECKLIST_STEPS.length}
+                    </span>
+                  )}
+                  {on && <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-t bg-brand" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* All tabs stay mounted, so the explanation and the chat are kept when switching */}
+          <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden={tab !== "overview"} className="space-y-4">
+            <Panel title="Original issue" action={<span className="text-xs text-muted">by @{detail.author} · {timeAgo(detail.createdAt)}</span>}>
+              {detail.body ? <Markdown>{detail.body}</Markdown> : <p className="text-sm text-muted">No description.</p>}
+            </Panel>
+            <div className="space-y-4 min-[1100px]:hidden">
+              {repoPanel}
+              {detail.labels.length > 0 && (
+                <Panel title="Labels">
+                  <div className="flex flex-wrap gap-1.5">
+                    {detail.labels.map((l) => (
+                      <Pill key={l.name}>{l.name}</Pill>
+                    ))}
+                  </div>
+                </Panel>
               )}
             </div>
-          )}
-        </aside>
+          </div>
+          <div id="panel-explain" role="tabpanel" aria-labelledby="tab-explain" hidden={tab !== "explain"}>
+            <Explainer owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} />
+          </div>
+          <div id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" hidden={tab !== "checklist"}>
+            <PrChecklist detail={detail} username={profile?.githubUsername} difficulty={difficulty} onShowExplainer={() => setTab("explain")} />
+          </div>
+          <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== "ask"}>
+            <AskAi owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} />
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function DetailSkeleton() {
+function DetailSkeleton({ crumbs }: { crumbs: { label: string; href?: string }[] }) {
   return (
     <div aria-label="Loading issue">
-      <Skeleton className="mb-6 h-8 w-32" />
-      <Skeleton className="h-4 w-56" />
-      <Skeleton className="mt-4 h-8 w-4/5" />
-      <div className="mt-5 flex gap-2">
-        <Skeleton className="h-6 w-20" />
-        <Skeleton className="h-6 w-24" />
-        <Skeleton className="h-6 w-28" />
-      </div>
-      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Skeleton className="h-96 rounded-xl" />
-        <Skeleton className="h-96 rounded-xl" />
+      <PageHeader crumbs={crumbs} title={<Skeleton className="h-7 w-3/4" />} />
+      <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="rounded-xl border border-border bg-surface">
+          <CursorLoader label="Loading the issue…" className="py-24" />
+        </div>
+        <div className="hidden space-y-3.5 min-[1100px]:block">
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-32 rounded-xl" />
+        </div>
       </div>
     </div>
   );

@@ -3,7 +3,8 @@
 import { Check, ExternalLink } from "lucide-react";
 import { CommandBox, CopyButton } from "@/components/CopyButton";
 import { useToast } from "@/components/Toast";
-import { Glossed } from "@/components/Glossed";
+import { Glossed, Term } from "@/components/Glossed";
+import { ProgressBar } from "@/components/ui";
 import { saveIssueDetail, updateSavedIssue, useSavedIssues } from "@/lib/profile";
 import type { DifficultyInfo, IssueDetail } from "@/lib/types";
 
@@ -73,10 +74,13 @@ export function PrChecklist({
   detail,
   username,
   difficulty,
+  onShowExplainer,
 }: {
   detail: IssueDetail;
   username?: string;
   difficulty?: DifficultyInfo;
+  /** On the issue page the explainer is in another tab: this switches to it. */
+  onShowExplainer?: () => void;
 }) {
   const saved = useSavedIssues();
   const toast = useToast();
@@ -106,14 +110,14 @@ export function PrChecklist({
     <div className="overflow-hidden rounded-xl border border-border bg-surface">
       <header className="px-5 py-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Your first PR checklist</h2>
-          <span className="font-mono text-xs text-muted">
+          <h2 className="font-mono text-[15px] font-extrabold tracking-[-0.3px]">
+            Your first <Term id="pull-request">PR</Term> checklist
+          </h2>
+          <span className="font-mono text-xs font-bold text-muted">
             {count}/{steps.length}
           </span>
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border">
-          <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${(count / steps.length) * 100}%` }} />
-        </div>
+        <ProgressBar value={count / steps.length} label="Checklist progress" className="mt-3" />
       </header>
 
       <ol className="border-t border-border">
@@ -127,15 +131,15 @@ export function PrChecklist({
                 aria-checked={checked}
                 aria-label={`Step ${i + 1}: ${step.title}`}
                 onClick={() => toggle(step.id)}
-                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  checked ? "border-primary bg-primary text-primary-fg" : "border-border-strong bg-bg hover:border-muted"
+                className={`mt-0.5 grid size-5 shrink-0 cursor-pointer place-items-center rounded-md border-[1.5px] transition-colors ${
+                  checked ? "border-ok bg-ok text-brand-ink" : "border-muted bg-surface hover:border-ink"
                 }`}
               >
                 {checked && <Check className="size-3.5" strokeWidth={3} />}
               </button>
               <div className="min-w-0 flex-1">
                 <p className={`text-sm font-medium ${checked ? "text-muted line-through decoration-muted/60" : ""}`}>
-                  <span className="mr-1.5 font-mono text-xs text-muted">{i + 1}.</span>
+                  <span className="mr-1.5 font-mono text-xs font-bold text-muted">{i + 1}.</span>
                   <Glossed text={step.title} />
                 </p>
                 {step.text && (
@@ -145,16 +149,24 @@ export function PrChecklist({
                 )}
                 {step.command && <CommandBox command={step.command} />}
                 {step.copyText && (
-                  <div className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-bg py-1.5 pl-3 pr-1.5">
+                  <div className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-surface-2 py-1.5 pl-3 pr-1.5">
                     <p className="flex-1 py-0.5 text-xs leading-relaxed">{step.copyText}</p>
                     <CopyButton text={step.copyText} label="Copy text" />
                   </div>
                 )}
-                {step.link && (
+                {step.link && step.link.href === "#explainer" && onShowExplainer ? (
+                  <button
+                    type="button"
+                    onClick={onShowExplainer}
+                    className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-brand-text hover:underline"
+                  >
+                    {step.link.label}
+                  </button>
+                ) : step.link && (
                   <a
                     href={step.link.href}
                     {...(step.link.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                    className="mt-2 inline-flex items-center gap-1 text-xs text-accent hover:underline"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-text hover:underline"
                   >
                     {step.link.label}
                     {step.link.external && <ExternalLink className="size-3" />}

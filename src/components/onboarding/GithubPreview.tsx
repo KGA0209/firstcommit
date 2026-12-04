@@ -35,7 +35,7 @@ export function GithubPreview({ data }: { data: GithubUserResponse }) {
               </span>
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
                 <span
-                  className="block h-full rounded-full bg-primary/80"
+                  className="block h-full rounded-full bg-brand-soft"
                   style={{ width: `${(l.count / max) * 100}%` }}
                 />
               </span>

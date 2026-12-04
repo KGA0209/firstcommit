@@ -2,21 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { Info, LoaderCircle, RefreshCw, SearchX, SlidersHorizontal, Sparkles, X } from "lucide-react";
-import { buttonClass, ErrorState } from "@/components/ui";
+import { Info, LoaderCircle, RefreshCw, X } from "lucide-react";
+import { buttonClass, EmptyState, ErrorState } from "@/components/ui";
+import { CursorDot } from "@/components/Logo";
+import { Dropdown, Switch } from "@/components/Dropdown";
 import { useToast } from "@/components/Toast";
-import { FilterPanel, type Filters } from "./FilterPanel";
-import { IssueCard, IssueCardSkeleton } from "./IssueCard";
+import { IssueList, IssueRow, IssueRowSkeleton } from "./IssueRow";
 import { saveIssue, unsaveIssue, useProfile, useSavedIssues } from "@/lib/profile";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
 import { fitsLevel } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
+import { publishFeed } from "@/lib/feedStore";
+import { KEYS, readJSON, writeJSON } from "@/lib/storage";
 import { DOMAINS } from "@/lib/constants";
-import type { FeedIssue, IssuesResponse } from "@/lib/types";
+import type { Difficulty, FeedIssue, IssuesResponse } from "@/lib/types";
 import fallbackIssues from "@/data/fallback-issues.json";
 
 const NO_ISSUES: FeedIssue[] = [];
+
+type DifficultyFilter = "All" | Difficulty;
+type Sort = "updated" | "stars" | "comments";
+const SORT_LABELS: Record<Sort, string> = { updated: "Updated", stars: "Stars", comments: "Fewest comments" };
+// Filters live in the URL (?lang=&domain=&diff=&fits=1&sort=&repo=) and are remembered in localStorage.
+const FILTER_PARAMS = ["lang", "domain", "diff", "fits", "sort"] as const;
 
 interface FeedState {
   key: string; // which filters these results belong to
@@ -61,33 +69,56 @@ export function IssueFeed() {
   const toast = useToast();
   const repo = params.get("repo") ?? "";
 
-  // null = "use the default from the profile"
-  const [picked, setPicked] = useState<Partial<Filters>>({});
   const [feed, setFeed] = useState<FeedState | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [sheetOpen, setSheetOpen] = useState(false);
 
   // No profile → send to onboarding with a friendly message
   useEffect(() => {
     if (profile === null) router.replace("/onboarding?from=issues");
   }, [profile, router]);
 
+  // Coming back to /issues with no filters in the URL: bring back the last ones used
+  useEffect(() => {
+    if (repo || FILTER_PARAMS.some((p) => params.has(p))) return;
+    const last = readJSON<Record<string, string> | null>(KEYS.issueFilters, null);
+    if (last && Object.keys(last).length) router.replace(`/issues?${new URLSearchParams(last)}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const languages = profile?.languages.map((l) => l.name) ?? [];
   const domainOptions = profile
     ? [...new Set([...profile.domains.filter((d) => d !== "Any"), "Any", ...DOMAINS])]
     : DOMAINS;
 
-  const filters: Filters = {
-    language: picked.language ?? languages[0] ?? "",
-    domain: picked.domain ?? profile?.domains[0] ?? "Any",
-    difficulty: picked.difficulty ?? "All",
-    fitsOnly: picked.fitsOnly ?? false,
+  const langParam = params.get("lang");
+  const diffParam = params.get("diff");
+  const sortParam = params.get("sort");
+  const filters = {
+    language: langParam && languages.includes(langParam) ? langParam : (languages[0] ?? ""),
+    domain: params.get("domain") ?? profile?.domains[0] ?? "Any",
+    difficulty: (["Easy", "Medium", "Hard"].includes(diffParam ?? "") ? diffParam : "All") as DifficultyFilter,
+    fitsOnly: params.get("fits") === "1",
+    sort: (sortParam && sortParam in SORT_LABELS ? sortParam : "updated") as Sort,
   };
+
+  /** Change filters: update the URL and remember them for next time. */
+  function setFilters(patch: Partial<typeof filters>, opts: { clearRepo?: boolean } = {}) {
+    const f = { ...filters, ...patch };
+    const remembered: Record<string, string> = { lang: f.language, domain: f.domain };
+    if (f.difficulty !== "All") remembered.diff = f.difficulty;
+    if (f.fitsOnly) remembered.fits = "1";
+    if (f.sort !== "updated") remembered.sort = f.sort;
+    writeJSON(KEYS.issueFilters, remembered);
+    const qs = new URLSearchParams(remembered);
+    if (repo && !opts.clearRepo) qs.set("repo", repo);
+    router.replace(`/issues?${qs}`, { scroll: false });
+  }
+
   const levelFor = (lang: string) => profile?.languages.find((l) => l.name === lang)?.level ?? 1;
   const level = levelFor(filters.language);
 
-  // The server only needs language + domain (+ repo). Difficulty filters run in the browser.
+  // The server only needs language + domain (+ repo). Difficulty, "fits" and sort run in the browser.
   const key = `${filters.language}|${filters.domain}|${repo}|${retry}`;
 
   useEffect(() => {
@@ -149,214 +180,186 @@ export function IssueFeed() {
     if (filters.fitsOnly && !(d && fitsLevel(d.level, level))) return false;
     return true;
   });
+  if (filters.sort === "stars") visible.sort((a, b) => b.repoStars - a.repoStars);
+  if (filters.sort === "comments") visible.sort((a, b) => a.comments - b.comments);
+
+  // Sidebar counter + ⌘K search use the latest list
+  const visibleCount = loading ? -1 : visible.length;
+  useEffect(() => {
+    if (!loading && feed) publishFeed(visibleCount, feed.issues);
+  }, [loading, feed, visibleCount]);
 
   if (!profile) {
     return (
-      <div className="grid grid-cols-1 gap-4">
-        {[0, 1, 2].map((i) => (
-          <IssueCardSkeleton key={i} />
+      <IssueList>
+        {[0, 1, 2, 3].map((i) => (
+          <IssueRowSkeleton key={i} />
         ))}
-      </div>
+      </IssueList>
     );
   }
 
-  const panel = (
-    <FilterPanel
-      filters={filters}
-      onChange={(f) => setPicked(f)}
-      languages={languages}
-      domains={domainOptions}
-      levelFor={levelFor}
-    />
-  );
-
-  const activeCount = (filters.difficulty !== "All" ? 1 : 0) + (filters.fitsOnly ? 1 : 0);
-
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
-      {/* Desktop filters */}
-      <aside className="hidden lg:block">
-        <div className="sticky top-24">{panel}</div>
-      </aside>
+    <div>
+      {/* Filter bar */}
+      <div className="mb-3.5 flex flex-wrap items-center gap-2">
+        <Dropdown
+          label="Language"
+          value={filters.language}
+          options={languages.map((l) => ({ value: l, label: `${l} · LV ${levelFor(l)}` }))}
+          display={filters.language}
+          onChange={(language) => setFilters({ language })}
+        />
+        <Dropdown
+          label="Domain"
+          value={filters.domain}
+          options={domainOptions.map((d) => ({ value: d, label: d }))}
+          display={`Domain: ${filters.domain}`}
+          onChange={(domain) => setFilters({ domain })}
+        />
+        <Dropdown<DifficultyFilter>
+          label="Difficulty"
+          value={filters.difficulty}
+          options={(["All", "Easy", "Medium", "Hard"] as DifficultyFilter[]).map((d) => ({ value: d, label: d === "All" ? "Any difficulty" : d }))}
+          display={filters.difficulty === "All" ? "Difficulty" : filters.difficulty}
+          onChange={(difficulty) => setFilters({ difficulty })}
+        />
+        <Dropdown<Sort>
+          label="Sort"
+          value={filters.sort}
+          options={(Object.keys(SORT_LABELS) as Sort[]).map((s) => ({ value: s, label: SORT_LABELS[s] }))}
+          display={`Sort: ${SORT_LABELS[filters.sort]}`}
+          onChange={(sort) => setFilters({ sort })}
+        />
+        <span className="min-[760px]:ml-auto">
+          <Switch label="Fits my level" checked={filters.fitsOnly} onChange={(fitsOnly) => setFilters({ fitsOnly })} />
+        </span>
+      </div>
 
-      <div className="min-w-0">
-        {/* Toolbar */}
-        <div className="mb-4 flex flex-wrap items-center gap-2">
+      {repo && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+          Showing issues in
           <button
             type="button"
-            onClick={() => setSheetOpen(true)}
-            className={buttonClass("secondary", "sm", "lg:hidden")}
+            onClick={() => setFilters({}, { clearRepo: true })}
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-ai-soft px-2.5 font-mono text-xs font-semibold text-ai-text"
+            aria-label={`Stop filtering by ${repo}`}
           >
-            <SlidersHorizontal className="size-3.5" /> Filters
-            {activeCount > 0 && (
-              <span className="grid size-4 place-items-center rounded-full bg-primary text-[10px] text-primary-fg">{activeCount}</span>
-            )}
+            {repo} <X className="size-3" />
           </button>
-          <span className="text-sm text-muted">
-            {loading ? (
-              "Finding issues…"
-            ) : (
-              <>
-                <span className="text-fg">{visible.length}</span> shown
-                {feed.source === "live" && feed.totalCount > 0 && (
-                  <> · {feed.totalCount.toLocaleString("en-US")} {filters.language} beginner issues on GitHub</>
-                )}
-              </>
-            )}
-          </span>
-          {!loading && ai.pending && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-              <Sparkles className="size-3.5 animate-pulse text-primary" /> AI is rating difficulty…
-            </span>
-          )}
-          {repo && (
-            <button
-              type="button"
-              onClick={() => router.replace("/issues")}
-              className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 font-mono text-xs text-accent"
-            >
-              {repo} <X className="size-3" />
+        </div>
+      )}
+
+      {/* Notes (fallback data, domain fallback) */}
+      {!loading && feed.note && (
+        <div className="mb-3 flex items-start gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-ai-text" />
+          <span className="flex-1">{feed.note}</span>
+          {feed.source === "fallback" && (
+            <button type="button" onClick={() => setRetry((r) => r + 1)} className="inline-flex cursor-pointer items-center gap-1 font-medium text-brand-text hover:underline">
+              <RefreshCw className="size-3.5" /> Retry
             </button>
           )}
         </div>
+      )}
 
-        {/* Notes (fallback data, domain fallback) */}
-        {!loading && feed.note && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
-            <Info className="mt-0.5 size-4 shrink-0 text-accent" />
-            <span className="flex-1">{feed.note}</span>
-            {feed.source === "fallback" && (
-              <button type="button" onClick={() => setRetry((r) => r + 1)} className="inline-flex items-center gap-1 text-accent hover:underline">
-                <RefreshCw className="size-3.5" /> Retry
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* List */}
-        {loading ? (
-          <div className="grid grid-cols-1 gap-3">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <IssueCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : feed.error ? (
-          <ErrorState message={feed.error} onRetry={() => setRetry((r) => r + 1)} />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            hasHidden={feed.issues.length > 0}
-            repo={repo}
-            onReset={() => {
-              setPicked({ language: filters.language, domain: "Any", difficulty: "All", fitsOnly: false });
-              if (repo && feed.issues.length === 0) router.replace("/issues");
-            }}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-3">
-            {visible.map((issue) => (
-              <IssueCard
-                key={issue.id}
-                issue={issue}
-                difficulty={ai.get(issue)}
-                level={level}
-                saved={savedKeys.has(issue.key)}
-                onToggleSave={() => toggleSave(issue)}
-              />
-            ))}
-          </div>
-        )}
-
-        {!loading && feed.hasMore && (
-          <div className="mt-6 flex justify-center">
-            <button type="button" onClick={loadMore} disabled={loadingMore} className={buttonClass("secondary", "md")}>
-              {loadingMore && <LoaderCircle className="size-4 animate-spin" />}
-              {loadingMore ? "Loading…" : "Load more"}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Mobile filter sheet */}
-      <AnimatePresence>
-        {sheetOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-[55] bg-black/60 lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSheetOpen(false)}
+      {/* List */}
+      {loading ? (
+        <IssueList head={<span className="flex items-center gap-2"><CursorDot /> Finding issues that fit you…</span>}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <IssueRowSkeleton key={i} />
+          ))}
+        </IssueList>
+      ) : feed.error ? (
+        <ErrorState message={feed.error} onRetry={() => setRetry((r) => r + 1)} />
+      ) : visible.length === 0 ? (
+        <FeedEmpty
+          hasHidden={feed.issues.length > 0}
+          repo={repo}
+          onReset={() => setFilters({ domain: "Any", difficulty: "All", fitsOnly: false }, { clearRepo: Boolean(repo && feed.issues.length === 0) })}
+        />
+      ) : (
+        <IssueList
+          head={
+            <>
+              <span>
+                <span className="font-semibold text-ink">{visible.length}</span> issue{visible.length === 1 ? "" : "s"} · all free to take
+                {feed.source === "live" && feed.totalCount > visible.length && (
+                  <span className="hidden sm:inline"> · {feed.totalCount.toLocaleString("en-US")} {filters.language} beginner issues on GitHub</span>
+                )}
+              </span>
+              <span className="flex items-center gap-2">
+                {ai.pending ? (
+                  <>
+                    <CursorDot className="!size-2 !bg-ai" /> <span className="text-ai-text">✦ AI is rating difficulty…</span>
+                  </>
+                ) : feed.source === "live" ? (
+                  "updated just now"
+                ) : (
+                  "saved examples"
+                )}
+              </span>
+            </>
+          }
+        >
+          {visible.map((issue, i) => (
+            <IssueRow
+              key={issue.id}
+              index={i}
+              issue={issue}
+              difficulty={ai.get(issue)}
+              level={level}
+              saved={savedKeys.has(issue.key)}
+              onToggleSave={() => toggleSave(issue)}
             />
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Filters"
-              className="fixed inset-x-0 bottom-0 z-[56] max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface p-5 pb-8 lg:hidden"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            >
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border-strong" />
-              <div className="mb-5 flex items-center justify-between">
-                <h2 className="font-semibold">Filters</h2>
-                <button
-                  type="button"
-                  onClick={() => setSheetOpen(false)}
-                  aria-label="Close filters"
-                  className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-              {panel}
-              <button type="button" onClick={() => setSheetOpen(false)} className={buttonClass("primary", "md", "mt-6 w-full")}>
-                Show issues
-              </button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+          ))}
+        </IssueList>
+      )}
+
+      {!loading && feed.hasMore && (
+        <div className="mt-5 flex justify-center">
+          <button type="button" onClick={loadMore} disabled={loadingMore} className={buttonClass("secondary", "md")}>
+            {loadingMore && <LoaderCircle className="size-4 animate-spin" />}
+            {loadingMore ? "Loading…" : "Load more"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function EmptyState({ hasHidden, repo, onReset }: { hasHidden: boolean; repo: string; onReset: () => void }) {
+function FeedEmpty({ hasHidden, repo, onReset }: { hasHidden: boolean; repo: string; onReset: () => void }) {
   if (repo && !hasHidden) {
     return (
-      <div className="flex flex-col items-center rounded-xl border border-dashed border-border-strong px-6 py-14 text-center">
-        <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-muted">
-          <SearchX className="size-5" />
-        </span>
-        <h3 className="mt-4 font-semibold">No free beginner issues in {repo} right now</h3>
-        <p className="mt-1 max-w-sm text-sm text-muted">
-          They may all be assigned or already have a pull request. Check back soon, or look at all issues for your language.
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={onReset} className={buttonClass("primary", "sm")}>
-            Show all my issues
-          </button>
-          <a href={`https://github.com/${repo}/issues`} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
-            Open {repo.split("/")[1]} issues on GitHub
-          </a>
-        </div>
-      </div>
+      <EmptyState
+        title={`No free beginner issues in ${repo} right now`}
+        text="They may all be assigned or already have a pull request. Check back soon, or look at all issues for your language."
+        action={
+          <>
+            <button type="button" onClick={onReset} className={buttonClass("secondary", "sm")}>
+              Show all my issues
+            </button>
+            <a href={`https://github.com/${repo}/issues`} target="_blank" rel="noreferrer" className={buttonClass("ghost", "sm")}>
+              Open on GitHub
+            </a>
+          </>
+        }
+      />
     );
   }
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-border-strong px-6 py-14 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-muted">
-        <SearchX className="size-5" />
-      </span>
-      <h3 className="mt-4 font-semibold">No issues match these filters</h3>
-      <p className="mt-1 max-w-sm text-sm text-muted">
-        {hasHidden
-          ? "Some issues are hidden by your difficulty filters. Try turning off \"Fits my level only\" or choosing All."
-          : "Try a different domain or language. New beginner issues appear on GitHub every day."}
-      </p>
-      <button type="button" onClick={onReset} className={buttonClass("secondary", "sm", "mt-5")}>
-        Reset filters
-      </button>
-    </div>
+    <EmptyState
+      title="No issues match these filters"
+      text={
+        hasHidden
+          ? "Some issues are hidden by your difficulty filters. Try turning off \"Fits my level\" or choosing any difficulty."
+          : "Try a different domain or language. New beginner issues appear on GitHub every day."
+      }
+      action={
+        <button type="button" onClick={onReset} className={buttonClass("secondary", "sm")}>
+          Reset filters
+        </button>
+      }
+    />
   );
 }

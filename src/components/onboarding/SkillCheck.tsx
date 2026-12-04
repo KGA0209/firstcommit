@@ -39,7 +39,7 @@ export function SkillCheck({
           <span
             key={i}
             className={`h-1 flex-1 rounded-full transition-colors ${
-              i < index || answers[i] !== null ? "bg-primary" : i === index ? "bg-primary/40" : "bg-border"
+              i < index || answers[i] !== null ? "bg-brand" : i === index ? "bg-brand-soft" : "bg-border"
             }`}
           />
         ))}
@@ -47,7 +47,7 @@ export function SkillCheck({
 
       <fieldset className="mt-6">
         <legend className="text-lg font-semibold">{q.question}</legend>
-        <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-bg p-4 font-mono text-[13px] leading-relaxed text-fg">
+        <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-bg p-4 font-mono text-[13px] leading-relaxed text-ink">
           <code>{q.code}</code>
         </pre>
 
@@ -57,10 +57,10 @@ export function SkillCheck({
             return (
               <label
                 key={opt}
-                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm transition-all focus-within:ring-2 focus-within:ring-accent ${
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm transition-all focus-within:ring-2 focus-within:ring-brand ${
                   selected
-                    ? "border-primary/70 bg-primary/10"
-                    : "border-border bg-surface hover:border-border-strong"
+                    ? "border-brand bg-brand-soft"
+                    : "border-border bg-surface hover:border-ink"
                 }`}
               >
                 <input
@@ -72,7 +72,7 @@ export function SkillCheck({
                 />
                 <span
                   className={`grid size-6 shrink-0 place-items-center rounded-md border font-mono text-xs ${
-                    selected ? "border-primary bg-primary text-primary-fg" : "border-border-strong text-muted"
+                    selected ? "border-brand bg-brand text-brand-ink" : "border-border text-muted"
                   }`}
                 >
                   {String.fromCharCode(65 + i)}

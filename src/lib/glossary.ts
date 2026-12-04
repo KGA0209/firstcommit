@@ -1,4 +1,4 @@
-// Open source words in simple English. Used by the /glossary page and by the
+// Open source words in simple English. Used by the /learn page and by the
 // small tooltips (<Glossed> / <Term>) that appear on these words across the app.
 
 export interface GlossaryTerm {

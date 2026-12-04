@@ -41,7 +41,7 @@ export function Term({ id, term, children }: { id?: string; term?: GlossaryTerm;
       onMouseLeave={close}
       onFocus={open}
       onBlur={close}
-      className="cursor-help underline decoration-muted/60 decoration-dotted underline-offset-[3px] outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-accent"
+      className="cursor-help underline decoration-muted decoration-dotted underline-offset-[3px] focus-visible:rounded-sm"
     >
       {children}
       <span className="sr-only"> ({t.meaning})</span>
@@ -49,7 +49,7 @@ export function Term({ id, term, children }: { id?: string; term?: GlossaryTerm;
         // screen readers get the sr-only text above instead
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed z-[80] rounded-lg border border-border-strong bg-surface-2 p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-fg no-underline shadow-xl"
+          className="pointer-events-none fixed z-[80] rounded-lg border border-border bg-surface p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink no-underline shadow-xl"
           style={{ left: pos.left, top: pos.top, width: WIDTH, transform: pos.below ? undefined : "translateY(-100%)" }}
         >
           <span className="block font-semibold">{t.term}</span>

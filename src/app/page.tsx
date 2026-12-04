@@ -1,20 +1,10 @@
-import {
-  Compass,
-  GitMerge,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-  Target,
-  TriangleExclamationPoint,
-  UserRound,
-  Clock,
-  BookOpen,
-} from "lucide-react";
-import Link from "next/link";
+import { BookOpen, Clock, GitMerge, Layers, Target, TriangleExclamationPoint, UserRound } from "lucide-react";
 import { Glossed } from "@/components/Glossed";
+import { Footer } from "@/components/Footer";
+import { LandingNav } from "@/components/landing/LandingNav";
 import { HeroActions } from "@/components/landing/HeroActions";
-import { HeroVisual } from "@/components/landing/HeroVisual";
-import { LiveStat } from "@/components/landing/LiveStat";
+import { Terminal } from "@/components/landing/Terminal";
+import { AppPreview } from "@/components/landing/AppPreview";
 import { Eyebrow } from "@/components/ui";
 
 const PROBLEMS = [
@@ -42,121 +32,99 @@ const STEPS = [
   { icon: GitMerge, title: "Merge", text: "A step-by-step PR checklist takes you from fork to merged." },
 ];
 
-export default function Home() {
+const TRUST = ["Live GitHub issues", "Matched to your level", "AI guides, you code"];
+
+export default function Landing() {
   return (
     <div className="animate-page">
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.1fr_1fr] lg:pb-28 lg:pt-24">
+      <LandingNav />
+
+      <main>
+        {/* Hero */}
+        <section className="mx-auto grid max-w-[1180px] items-center gap-10 px-4 pb-14 pt-4 sm:px-6 min-[760px]:grid-cols-[1.1fr_0.9fr] min-[760px]:pt-9">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted">
-              <span className="size-1.5 rounded-full bg-primary" />
-              For 1st and 2nd year college students
-            </span>
-            <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.6rem]">
-              Your first open-source contribution,{" "}
-              <span className="bg-gradient-to-r from-primary to-[color-mix(in_oklab,var(--primary)_55%,var(--accent))] bg-clip-text text-transparent">
-                made simple.
-              </span>
+            <Eyebrow>Open source, for beginners</Eyebrow>
+            <h1 className="mb-4 mt-3.5 font-mono text-[34px] font-extrabold leading-[1.08] tracking-[-1.2px] text-ink min-[760px]:text-[46px] min-[760px]:tracking-[-1.6px]">
+              Your <span className="fc-marker">first commit</span> starts here.
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-              FirstCommit finds GitHub issues that match your skills and guides you until your pull request is merged.
+            <p className="mb-[26px] max-w-[520px] text-[17px] text-muted">
+              FirstCommit learns what you know, finds GitHub issues you can actually solve, and guides you step by step until your pull request is merged.
             </p>
-            <div className="mt-8">
-              <HeroActions />
-            </div>
-            <p className="mt-5 flex items-center gap-2 text-sm text-muted">
-              <ShieldCheck className="size-4 text-primary" />
-              No sign-up. Your profile stays in your browser.
-            </p>
+            <HeroActions />
+            <ul className="mt-[22px] flex flex-wrap gap-x-[18px] gap-y-2 text-[13px] text-muted">
+              {TRUST.map((t) => (
+                <li key={t}>
+                  <span className="font-bold text-ok-text" aria-hidden="true">✓ </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
-          <HeroVisual />
-        </div>
-      </section>
+          <Terminal />
+        </section>
 
-      <LiveStat />
-
-      {/* Problem */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
-        <Eyebrow>The problem</Eyebrow>
-        <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
-          Wanting to contribute is easy. Knowing where to start is not.
-        </h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {PROBLEMS.map((p) => (
-            <div
-              key={p.title}
-              className="rounded-xl border border-border bg-surface p-6 transition-all hover:-translate-y-0.5 hover:border-border-strong"
-            >
-              <span className="grid size-10 place-items-center rounded-lg border border-border bg-bg text-muted">
-                <p.icon className="size-5" />
-              </span>
-              <h3 className="mt-5 font-semibold leading-snug">{p.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted"><Glossed text={p.text} /></p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="border-y border-border bg-surface/40">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
-          <Eyebrow>How it works</Eyebrow>
-          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-[1180px] scroll-mt-6 px-4 py-14 sm:px-6">
+          <p className="fc-label">How it works</p>
+          <h2 className="mt-2 max-w-2xl font-mono text-[26px] font-extrabold leading-tight tracking-[-0.8px] sm:text-3xl">
             Four steps from zero to merged.
           </h2>
-          <ol className="relative mt-12 grid gap-8 md:grid-cols-4 md:gap-6">
-            {/* connecting line like a git branch */}
-            <span className="absolute left-5 top-5 hidden h-0.5 w-[calc(100%-2.5rem)] bg-gradient-to-r from-border-strong via-primary/50 to-primary md:block" aria-hidden="true" />
-            <span className="absolute bottom-5 left-5 top-5 w-0.5 bg-gradient-to-b from-border-strong via-primary/50 to-primary md:hidden" aria-hidden="true" />
+          <ol className="mt-8 grid gap-4 min-[640px]:grid-cols-2 min-[1000px]:grid-cols-4">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="relative flex gap-4 md:block">
-                <span
-                  className={`relative z-10 grid size-10 shrink-0 place-items-center rounded-full border-2 ${
-                    i === STEPS.length - 1
-                      ? "border-primary bg-primary text-primary-fg"
-                      : "border-border-strong bg-bg text-fg"
-                  }`}
-                >
-                  <s.icon className="size-[18px]" />
-                </span>
-                <div className="md:mt-5">
-                  <p className="font-mono text-xs text-muted">Step {i + 1}</p>
-                  <h3 className="mt-1 text-lg font-semibold">{s.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted"><Glossed text={s.text} /></p>
+              <li key={s.title} className="rounded-xl border border-border bg-surface p-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-sm font-extrabold text-brand-text">{String(i + 1).padStart(2, "0")}</span>
+                  <s.icon className="size-[18px] text-muted" aria-hidden="true" />
                 </div>
+                <h3 className="mt-3 font-mono text-[17px] font-bold">{s.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted"><Glossed text={s.text} /></p>
               </li>
             ))}
           </ol>
-        </div>
-      </section>
+        </section>
 
-      {/* Principle */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-surface px-6 py-14 text-center sm:px-12">
-          <div className="absolute inset-0 -z-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_70%)]" />
-          <div className="relative">
-            <span className="mx-auto grid size-12 place-items-center rounded-full border border-primary/40 bg-primary/10 text-primary">
-              <Sparkles className="size-5" />
-            </span>
-            <p className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
-              AI explains and guides. <span className="text-primary">You write the code.</span>
+        {/* Product screenshot */}
+        <section className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6">
+          <p className="fc-label mb-3">Inside the app</p>
+          <AppPreview />
+        </section>
+
+        {/* Problem */}
+        <section className="mx-auto max-w-[1180px] px-4 py-14 sm:px-6">
+          <p className="fc-label">The problem</p>
+          <h2 className="mt-2 max-w-2xl font-mono text-[26px] font-extrabold leading-tight tracking-[-0.8px] sm:text-3xl">
+            Wanting to contribute is easy. Knowing where to start is not.
+          </h2>
+          <div className="mt-8 grid gap-4 min-[760px]:grid-cols-3">
+            {PROBLEMS.map((p) => (
+              <div key={p.title} className="rounded-xl border border-border bg-surface p-5">
+                <span className="grid size-9 place-items-center rounded-lg bg-surface-2 text-muted">
+                  <p.icon className="size-[18px]" aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 font-semibold leading-snug">{p.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted"><Glossed text={p.text} /></p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="mx-auto max-w-[1180px] px-4 pb-20 pt-8 sm:px-6">
+          <div className="rounded-xl border border-border bg-surface px-6 py-12 text-center">
+            <p className="font-mono text-2xl font-extrabold tracking-[-0.8px] sm:text-[28px]">
+              AI explains and guides. <span className="text-brand-text">You write the code.</span>
             </p>
-            <p className="mx-auto mt-4 max-w-xl text-muted">
-              FirstCommit never writes the fix for you. You do the real work, and real maintainers review it. That&apos;s
-              what makes your first merge count.
+            <p className="mx-auto mt-3 max-w-xl text-muted">
+              FirstCommit never writes the fix for you. You do the real work, and real maintainers review it. That&apos;s what makes your first merge count.
             </p>
-            <div className="mt-8 flex justify-center">
+            <div className="mt-7">
               <HeroActions center />
             </div>
           </div>
-        </div>
-        <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted">
-          <Compass className="size-4" /> New to the words? See the{" "}
-          <Link href="/glossary" className="text-accent hover:underline">open source glossary</Link>.
-        </p>
-      </section>
+        </section>
+      </main>
+
+      <Footer />
     </div>
   );
 }

@@ -18,19 +18,25 @@ Built by **Fivestack** for **CoNSTruct 2.0** (a Product x AI hackathon by Replit
 
 | | |
 |---|---|
+| ![Home dashboard](docs/screenshots/home.png) | **Home.** Your dashboard: continue where you left off, an issue of the day, your journey progress and level, 3 recommended issues and 2 projects. |
 | ![Issue feed](docs/screenshots/issues.png) | **Smart issue feed.** Only open, unassigned beginner issues with no linked pull request, in projects active in the last 90 days, filtered by your language, domain and level. Each issue gets an **AI difficulty badge** (Easy / Medium / Hard) and a "Fits your level" tag. |
-| ![AI explainer](docs/screenshots/issue-checklist.png) | **AI issue explainer + first PR checklist.** What the issue means in simple words, what to do, which files to look at, concepts to learn, setup steps from the README, and questions to ask the maintainer. Next to it, a 9-step checklist with real commands, from "ask to work on it" to "open a pull request". |
+| ![AI explainer](docs/screenshots/issue-explainer.png) | **AI issue explainer.** What the issue means in simple words, what to do, which files to look at, concepts to learn, setup steps from the README, and questions to ask the maintainer. The issue page has tabs: Overview, ✦ Explain, Checklist and ✦ Ask AI. |
+| ![First PR checklist](docs/screenshots/issue-checklist.png) | **First PR checklist.** 9 steps with real commands, from "ask to work on it" to "open a pull request". Your progress is saved. |
 | ![My Journey](docs/screenshots/journey-levelup.png) | **My Journey.** Track every saved issue from Interested → Working → PR opened → Merged. Each merge gives you **+1 level** in that language, with confetti. |
 | ![Projects](docs/screenshots/projects.png) | **Recommended projects.** Active projects with open beginner issues, by domain (Web, AI/ML, Dev tools, Mobile, Data). Ranked only by fit and activity, never by brand. |
 | ![Skill Profile](docs/screenshots/profile.png) | **Skill Profile.** We read your public GitHub repos and give you a 5-question code-reading quiz. Your level (1-5) per language is simple and explained, e.g. "Level 3: 5 repos in Python, 4/5 on skill check". |
-| ![Glossary](docs/screenshots/glossary.png) | **Open-source glossary.** Words like *fork*, *branch*, *PR* and *merge* in one line each, with a tiny example. These words have a dotted underline across the app; hover or tap them to see the meaning. |
+| ![Learn](docs/screenshots/learn.png) | **Learn (open-source words).** Words like *fork*, *branch*, *PR* and *merge* in one line each, with a tiny example. These words have a dotted underline across the app; hover or tap them to see the meaning. |
 
-Also: an **Ask AI** mentor chat on every issue (it gives hints, not the full fix), light and dark mode, and a layout that works on phones.
+Also: an **Ask AI** mentor chat on every issue (it gives hints, not the full fix), a **⌘K command palette** (Ctrl+K on Windows) with keyboard shortcuts (`g i` Issues, `g j` Journey, `/` search, `?` all shortcuts), light and dark mode, export/import of your profile, and a layout that works on phones.
 
 <p align="center">
   <img src="docs/screenshots/mobile-issues.png" alt="Issue feed on a phone" width="260">
   &nbsp;&nbsp;
   <img src="docs/screenshots/mobile-issue.png" alt="Issue page on a phone" width="260">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/issues-dark.png" alt="Issue feed in dark mode" width="720">
 </p>
 
 ### Built to never break during a demo
@@ -68,6 +74,7 @@ Open http://localhost:3000.
 | `GEMINI_API_KEY` | For AI features | Explanations, difficulty badges, Ask AI | [Google AI Studio](https://aistudio.google.com/apikey) → Create API key |
 | `GITHUB_TOKEN` | Strongly recommended | Raises GitHub's limit from 60 to 5,000 requests/hour, and lets the Projects page count beginner issues | GitHub → Settings → Developer settings → Personal access tokens → Fine-grained token. Public repositories, read-only. No extra permissions needed. |
 | `GEMINI_MODEL` | Optional | Main Gemini model. Default `gemini-3.8-flash`, with backups if it's busy | Leave empty |
+| `SITE_URL` | Optional | Full address of the live app, so link previews show the FirstCommit image. On Replit the app's own domain is used if this is empty | e.g. `https://your-app.replit.app` |
 
 `.env.local` is never committed. The app also runs with no keys at all: it then uses saved examples and non-AI guides.
 
@@ -101,24 +108,50 @@ Secrets are read as environment variables. You don't need a `.env.local` on Repl
 
 ---
 
+## Brand
+
+<img src="public/brand/logo-mark-light.svg" alt="FirstCommit logo" width="64">
+
+- **Logo ("Start cursor"):** a terminal frame with a `>` prompt. The orange dot is your first commit, sitting where the cursor is; the two faint dots are the path ahead. The dot blinks while something is loading. Files: [`brand/`](brand/) and `public/brand/`.
+- **Wordmark:** "First" + orange "Commit", in JetBrains Mono ExtraBold.
+- **Colors:** two warm modes. The app follows your system setting until you pick one.
+
+| | Oat (light) | Roast (dark) |
+|---|---|---|
+| Background | `#E6DBC7` | `#342C27` |
+| Surface | `#F7F1E6` | `#40372F` |
+| Text | `#2B2D42` | `#F2EADC` |
+| Brand (buttons, logo dot) | `#F26B1D` | `#FF8A3D` |
+| Success / Easy | `#06A77D` | `#3CC9A0` |
+| AI (✦) | `#118AB2` | `#5BB8DE` |
+| Highlight | `#FFD166` | `#FFD27A` |
+
+- **Fonts:** JetBrains Mono for headings, the logo, labels and code. DM Sans for everything else.
+- **Style:** flat cards with thin borders. The bold "retro" outline + offset shadow is used only on primary buttons, the landing terminal, one featured panel per screen and framed screenshots.
+
+The full brand rules are in [`brand/BRAND-THEME.md`](brand/BRAND-THEME.md).
+
+---
+
 ## How it works
 
 | Part | Choice |
 |---|---|
 | App | Next.js (App Router) + TypeScript |
-| Styling | Tailwind CSS, lucide-react icons, framer-motion (light) |
+| Styling | Tailwind CSS, lucide-react icons, framer-motion (light). Brand theme: see [Brand](#brand) |
 | AI | Google Gemini via `@google/genai`, structured JSON output |
 | GitHub data | GitHub REST API (search, repos, issues) + one GraphQL call for issue counts |
-| Storage | Browser localStorage (`fc_profile`, `fc_saved_issues`, `fc_ai_cache`) |
+| Storage | Browser localStorage (`fc_profile`, `fc_saved_issues`, `fc_ai_cache`, `fc_theme`, `fc_issue_filters`) |
 | Hosting | Replit |
 
 All GitHub and Gemini calls happen in **server routes** (`src/app/api/*`), so keys never reach the browser. The server keeps a small in-memory cache: GitHub searches 10 min, repo and issue data 30 min, AI results 24 h.
 
 ```
 src/
-  app/                 pages (/, /onboarding, /profile, /issues, /projects, /journey, /glossary)
+  app/                 landing (/) and /onboarding
+    (app)/             pages inside the app shell: /home, /issues, /projects, /journey, /learn, /profile
     api/               server routes: issues, issue, projects, github/user, stats, ai/{difficulty,explain,chat}
-  components/          UI, grouped by page (issues/, issue/, journey/, projects/, ...)
+  components/          UI, grouped by page (shell/, home/, issues/, issue/, journey/, ...)
   lib/                 types, levels, quiz bank, glossary, localStorage helpers
     server/            GitHub + Gemini helpers, prompts, cache (server only)
   data/                saved example issues, projects and explanations (demo fallback)
