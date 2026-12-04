@@ -3,6 +3,7 @@
 import { Check, ExternalLink } from "lucide-react";
 import { CommandBox, CopyButton } from "@/components/CopyButton";
 import { useToast } from "@/components/Toast";
+import { Glossed } from "@/components/Glossed";
 import { saveIssueDetail, updateSavedIssue, useSavedIssues } from "@/lib/profile";
 import type { DifficultyInfo, IssueDetail } from "@/lib/types";
 
@@ -135,9 +136,13 @@ export function PrChecklist({
               <div className="min-w-0 flex-1">
                 <p className={`text-sm font-medium ${checked ? "text-muted line-through decoration-muted/60" : ""}`}>
                   <span className="mr-1.5 font-mono text-xs text-muted">{i + 1}.</span>
-                  {step.title}
+                  <Glossed text={step.title} />
                 </p>
-                {step.text && <p className="mt-1 text-xs leading-relaxed text-muted">{step.text}</p>}
+                {step.text && (
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    <Glossed text={step.text} />
+                  </p>
+                )}
                 {step.command && <CommandBox command={step.command} />}
                 {step.copyText && (
                   <div className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-bg py-1.5 pl-3 pr-1.5">

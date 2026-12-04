@@ -146,12 +146,15 @@ export function OnboardingForm() {
       let quizScore: number | undefined;
       if (n === quizLang && quizDone && !quizSkipped) quizScore = score;
       else if (quizSkipped) quizScore = existing?.languages.find((l) => l.name === n)?.quizScore;
+      // keep level-ups earned from merged PRs
+      const mergedCount = existing?.languages.find((l) => l.name === n)?.mergedCount;
       return {
         name: n,
         repoCount,
         quizScore,
+        mergedCount,
         fromGithub: repoCount > 0,
-        level: calcLevel({ repoCount, quizScore, year }),
+        level: calcLevel({ repoCount, quizScore, year, mergedCount }),
       };
     });
   }, [languages, quizLang, repoCounts, quizDone, quizSkipped, score, year, existing]);

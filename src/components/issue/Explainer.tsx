@@ -14,7 +14,9 @@ import {
 import { ErrorState, Skeleton } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
 import { Markdown } from "@/components/Markdown";
+import { Glossed } from "@/components/Glossed";
 import type { ExplainResponse } from "@/lib/types";
+import { getAiCache, setAiCache } from "@/lib/aiCache";
 
 const SOURCE_LABEL: Record<ExplainResponse["source"], string> = {
   ai: "AI explanation",
@@ -39,8 +41,12 @@ function Section({
         <span className="grid size-7 place-items-center rounded-md border border-border bg-bg text-primary">
           <Icon className="size-3.5" />
         </span>
-        {title}
-        {hint && <span className="text-xs font-normal text-muted">{hint}</span>}
+        <Glossed text={title} />
+        {hint && (
+          <span className="text-xs font-normal text-muted">
+            <Glossed text={hint} />
+          </span>
+        )}
       </h3>
       <div className="mt-3 pl-0 sm:pl-9">{children}</div>
     </section>
@@ -62,10 +68,20 @@ export function Explainer({
 }) {
   const [data, setData] = useState<{ key: string; result?: ExplainResponse; error?: string } | null>(null);
   const [run, setRun] = useState(0); // 0 = first load, >0 = regenerate
+  const [autoRetried, setAutoRetried] = useState(false);
   const key = `${owner}/${repo}#${number}:${level}:${run}`;
+  const cacheKey = `explain:${owner}/${repo}#${number}:${level}`.toLowerCase();
 
   useEffect(() => {
     let cancelled = false;
+    // First load: use the answer saved in this browser, if any (saves AI quota)
+    const cached = run === 0 ? getAiCache<ExplainResponse>(cacheKey) : undefined;
+    if (cached) {
+      queueMicrotask(() => !cancelled && setData({ key, result: cached }));
+      return () => {
+        cancelled = true;
+      };
+    }
     fetch("/api/ai/explain", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -76,13 +92,28 @@ export function Explainer({
         if (!r.ok) throw new Error(body.message ?? "We couldn't explain this issue right now.");
         return body as ExplainResponse;
       })
-      .then((result) => !cancelled && setData({ key, result }))
+      .then((result) => {
+        if (cancelled) return;
+        if (result.source === "ai") setAiCache(cacheKey, result);
+        setData({ key, result });
+      })
       .catch((e: Error) => !cancelled && setData({ key, error: e.message }));
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // AI was busy: quietly try once more after a few seconds
+  const busy = data?.key === key && data.result?.aiBusy;
+  useEffect(() => {
+    if (!busy || autoRetried) return;
+    const t = setTimeout(() => {
+      setAutoRetried(true);
+      setRun((r) => r + 1);
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [busy, autoRetried]);
 
   const loading = !data || data.key !== key;
   const ex = !loading ? data.result?.explanation : undefined;
@@ -136,7 +167,11 @@ export function Explainer({
         <>
           {data.result?.note && (
             <p className="flex items-start gap-2 border-t border-border bg-accent/5 px-5 py-2.5 text-xs text-muted sm:px-6">
-              <Info className="mt-px size-3.5 shrink-0 text-accent" /> {data.result.note}
+              <Info className="mt-px size-3.5 shrink-0 text-accent" />
+              <span>
+                {data.result.note}
+                {busy && !autoRetried && " Trying AI again in a few seconds…"}
+              </span>
             </p>
           )}
 

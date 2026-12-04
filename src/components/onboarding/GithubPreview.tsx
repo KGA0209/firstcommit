@@ -14,6 +14,7 @@ export function GithubPreview({ data }: { data: GithubUserResponse }) {
           width={44}
           height={44}
           className="rounded-full border border-border"
+          unoptimized // loads straight from GitHub (see Avatar in ui.tsx)
         />
         <div className="min-w-0">
           <p className="truncate font-medium">{data.name ?? data.login}</p>

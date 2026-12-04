@@ -10,6 +10,7 @@ export interface LanguageSkill {
   fromGithub: boolean;
   quizScore?: number; // 0-5, only for the language used in the skill check
   repoCount?: number; // public repos in this language (from GitHub), used to explain the level
+  mergedCount?: number; // merged PRs marked in My Journey (+1 level each)
 }
 
 export interface SkillProfile {
@@ -38,6 +39,7 @@ export interface SavedIssue {
   difficulty?: Difficulty;
   status: JourneyStatus;
   checklist: Record<string, boolean>;
+  levelUpGiven?: boolean; // true once this issue's merge has given a level-up (only once per issue)
   savedAt: string;
   updatedAt: string;
 }
@@ -82,6 +84,27 @@ export interface IssuesResponse {
   totalCount: number;
   hasMore: boolean;
   page: number;
+  source: "live" | "fallback";
+  note?: string;
+}
+
+export interface Project {
+  id: number;
+  fullName: string; // "owner/name"
+  owner: string;
+  name: string;
+  avatarUrl: string;
+  description: string;
+  stars: number;
+  language: string | null;
+  topics: string[];
+  goodFirstIssues: number | null; // null = we couldn't count them (no GITHUB_TOKEN)
+  url: string;
+  pushedAt: string;
+}
+
+export interface ProjectsResponse {
+  projects: Project[];
   source: "live" | "fallback";
   note?: string;
 }
@@ -145,6 +168,7 @@ export interface ExplainResponse {
   explanation: Explanation;
   source: "ai" | "saved" | "basic"; // basic = simple guide made without AI
   note?: string;
+  aiBusy?: boolean; // true when AI failed and this is a fallback (the page retries once by itself)
 }
 
 export interface ChatMessage {

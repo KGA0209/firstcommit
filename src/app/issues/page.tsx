@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { IssueFeed } from "@/components/issues/IssueFeed";
+import { Glossed } from "@/components/Glossed";
 import { IssueCardSkeleton } from "@/components/issues/IssueCard";
 
 export const metadata: Metadata = { title: "Issues for you" };
@@ -11,7 +12,7 @@ export default function IssuesPage() {
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight">Issues for you</h1>
         <p className="mt-2 max-w-2xl text-muted">
-          Open, unassigned, no pull request yet, and active in the last 90 days. Matched to your Skill Profile.
+          <Glossed text="Open, unassigned, no pull request yet, and active in the last 90 days. Matched to your Skill Profile." />
         </p>
       </header>
       <Suspense

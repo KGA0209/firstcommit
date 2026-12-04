@@ -11,6 +11,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import Link from "next/link";
+import { Glossed } from "@/components/Glossed";
 import { HeroActions } from "@/components/landing/HeroActions";
 import { HeroVisual } from "@/components/landing/HeroVisual";
 import { LiveStat } from "@/components/landing/LiveStat";
@@ -92,7 +93,7 @@ export default function Home() {
                 <p.icon className="size-5" />
               </span>
               <h3 className="mt-5 font-semibold leading-snug">{p.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{p.text}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted"><Glossed text={p.text} /></p>
             </div>
           ))}
         </div>
@@ -123,7 +124,7 @@ export default function Home() {
                 <div className="md:mt-5">
                   <p className="font-mono text-xs text-muted">Step {i + 1}</p>
                   <h3 className="mt-1 text-lg font-semibold">{s.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.text}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted"><Glossed text={s.text} /></p>
                 </div>
               </li>
             ))}

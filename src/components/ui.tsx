@@ -152,6 +152,9 @@ export function Avatar({
         height={size}
         className="shrink-0 rounded-full border border-border"
         style={{ width: size, height: size }}
+        // Small GitHub avatars load straight from GitHub. (Some networks, e.g. NAT64 Wi-Fi,
+        // make Next's image optimizer refuse GitHub's address, which broke avatars.)
+        unoptimized
       />
     );
   }

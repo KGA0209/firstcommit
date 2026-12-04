@@ -79,3 +79,29 @@ export function languageQualifier(lang: string) {
 }
 
 export const BEGINNER_LABELS = `label:"good first issue","good-first-issue","beginner","easy","first-timers-only"`;
+
+/**
+ * GitHub GraphQL (needs GITHUB_TOKEN). Used only to count good first issues
+ * for many repos in one request. Returns null if there is no token or it fails.
+ */
+export async function githubGraphQL<T>(query: string): Promise<T | null> {
+  if (!process.env.GITHUB_TOKEN) return null;
+  try {
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+        "Content-Type": "application/json",
+        "User-Agent": "FirstCommit-App",
+      },
+      body: JSON.stringify({ query }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: T };
+    return body.data ?? null;
+  } catch {
+    return null;
+  }
+}

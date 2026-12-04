@@ -46,6 +46,15 @@ export const DOMAIN_TOPICS: Record<string, string[]> = {
   Data: ["data", "database", "data-science", "analytics", "pandas", "sql", "etl", "visualization", "data-engineering", "big-data", "data-analysis"],
 };
 
+// The main repo topics we search for on the Projects page (one search per topic, merged).
+export const PROJECT_TOPICS: Record<string, string[]> = {
+  Web: ["web", "react", "frontend"],
+  "AI/ML": ["machine-learning", "deep-learning", "llm"],
+  "Dev tools": ["cli", "developer-tools", "devtools"],
+  Mobile: ["android", "flutter", "ios"],
+  Data: ["data-science", "database", "data-engineering"],
+};
+
 // Repo languages that count as a domain match on their own.
 export const DOMAIN_LANGUAGES: Record<string, string[]> = {
   Web: ["HTML", "CSS", "JavaScript", "TypeScript", "PHP", "Vue", "Svelte"],

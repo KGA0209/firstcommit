@@ -22,7 +22,7 @@ import { timeAgo } from "@/components/issues/IssueCard";
 import { Explainer } from "./Explainer";
 import { PrChecklist } from "./PrChecklist";
 import { AskAi } from "./AskAi";
-import { saveIssueDetail, STATUS_LABELS, updateSavedIssue, useProfile, useSavedIssues } from "@/lib/profile";
+import { saveIssueDetail, setIssueStatus, STATUS_LABELS, useProfile, useSavedIssues } from "@/lib/profile";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { fitsLevel } from "@/lib/levels";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
@@ -171,8 +171,9 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
               <select
                 value={savedItem.status}
                 onChange={(e) => {
-                  updateSavedIssue(detail.key, { status: e.target.value as JourneyStatus });
-                  toast(`Status: ${STATUS_LABELS[e.target.value as JourneyStatus]}`);
+                  const status = e.target.value as JourneyStatus;
+                  // setIssueStatus also handles the level-up + confetti when set to Merged
+                  if (!setIssueStatus(detail.key, status)) toast(`Status: ${STATUS_LABELS[status]}`);
                 }}
                 className="h-10 appearance-none rounded-lg border border-primary/50 bg-primary/10 pl-3.5 pr-9 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >

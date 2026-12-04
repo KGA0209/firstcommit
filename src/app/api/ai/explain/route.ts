@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         system: explainSystem(level, language),
         prompt: issueContext(detail),
         schema: EXPLAIN_SCHEMA,
-        timeoutMs: 25000,
+        timeoutMs: 35000,
       });
       const result: ExplainResponse = { explanation: clean(explanation), source: "ai" };
       if (result.explanation.summary) {
@@ -80,11 +80,17 @@ export async function POST(req: Request) {
 
   const saved = SAVED[key];
   if (saved) {
-    return Response.json({ explanation: saved, source: "saved", note: "AI is busy, so this is a saved explanation." } satisfies ExplainResponse);
+    return Response.json({
+      explanation: saved,
+      source: "saved",
+      note: "AI is busy, so this is a saved explanation.",
+      aiBusy: aiConfigured(),
+    } satisfies ExplainResponse);
   }
   return Response.json({
     explanation: basicExplanation(detail),
     source: "basic",
-    note: "AI is unavailable right now, so this is a simple guide. Try Regenerate in a minute.",
+    note: "AI is busy right now, so this is a simple guide. Try Regenerate in a minute.",
+    aiBusy: aiConfigured(),
   } satisfies ExplainResponse);
 }

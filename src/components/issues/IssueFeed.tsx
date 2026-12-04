@@ -245,7 +245,11 @@ export function IssueFeed() {
         ) : visible.length === 0 ? (
           <EmptyState
             hasHidden={feed.issues.length > 0}
-            onReset={() => setPicked({ language: filters.language, domain: "Any", difficulty: "All", fitsOnly: false })}
+            repo={repo}
+            onReset={() => {
+              setPicked({ language: filters.language, domain: "Any", difficulty: "All", fitsOnly: false });
+              if (repo && feed.issues.length === 0) router.replace("/issues");
+            }}
           />
         ) : (
           <div className="grid grid-cols-1 gap-3">
@@ -317,7 +321,28 @@ export function IssueFeed() {
   );
 }
 
-function EmptyState({ hasHidden, onReset }: { hasHidden: boolean; onReset: () => void }) {
+function EmptyState({ hasHidden, repo, onReset }: { hasHidden: boolean; repo: string; onReset: () => void }) {
+  if (repo && !hasHidden) {
+    return (
+      <div className="flex flex-col items-center rounded-xl border border-dashed border-border-strong px-6 py-14 text-center">
+        <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-muted">
+          <SearchX className="size-5" />
+        </span>
+        <h3 className="mt-4 font-semibold">No free beginner issues in {repo} right now</h3>
+        <p className="mt-1 max-w-sm text-sm text-muted">
+          They may all be assigned or already have a pull request. Check back soon, or look at all issues for your language.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={onReset} className={buttonClass("primary", "sm")}>
+            Show all my issues
+          </button>
+          <a href={`https://github.com/${repo}/issues`} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
+            Open {repo.split("/")[1]} issues on GitHub
+          </a>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center rounded-xl border border-dashed border-border-strong px-6 py-14 text-center">
       <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-muted">

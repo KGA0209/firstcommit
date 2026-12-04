@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Play } from "lucide-react";
 import { buttonClass } from "@/components/ui";
-import { saveProfile, useProfile } from "@/lib/profile";
-import { makeDemoProfile } from "@/lib/demo";
+import { saveProfile, seedSavedIssues, useProfile } from "@/lib/profile";
+import { makeDemoProfile, makeDemoSavedIssues } from "@/lib/demo";
 import { useToast } from "@/components/Toast";
 
 export function HeroActions({ center = false }: { center?: boolean }) {
@@ -17,6 +17,7 @@ export function HeroActions({ center = false }: { center?: boolean }) {
 
   function startDemo() {
     saveProfile(makeDemoProfile());
+    seedSavedIssues(makeDemoSavedIssues()); // only if the journey is empty
     toast("Demo profile loaded");
     router.push("/issues");
   }

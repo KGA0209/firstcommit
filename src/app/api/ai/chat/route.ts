@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     const reply = await generateText({
       system: chatSystem(detail, level, String(body.language ?? "").slice(0, 40)),
       contents: [...history, question].map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-      timeoutMs: 20000,
+      timeoutMs: 30000,
     });
     return Response.json({ reply });
   } catch {

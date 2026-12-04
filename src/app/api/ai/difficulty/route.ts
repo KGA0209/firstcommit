@@ -59,7 +59,8 @@ export async function POST(req: Request) {
       system: DIFFICULTY_SYSTEM,
       prompt,
       schema: DIFFICULTY_SCHEMA,
-      timeoutMs: 25000,
+      task: "light",
+      timeoutMs: 30000,
     });
     const wanted = new Set(todo.map((i) => i.id));
     for (const r of Array.isArray(ratings) ? ratings : []) {

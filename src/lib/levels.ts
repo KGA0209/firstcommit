@@ -3,6 +3,7 @@
 //   +1 if the student has 1+ public repos in that language, +1 more if 4+ repos.
 //   Skill check (main language only): 0-1 correct +0, 2-3 correct +1, 4-5 correct +2.
 //   2nd year or above: +0.5, then round down.
+//   Each merged PR in that language (marked in My Journey): +1.
 //   Cap at 5.
 
 import type { Difficulty, LanguageSkill, Level, Year } from "./types";
@@ -11,6 +12,7 @@ export function calcLevel(opts: {
   repoCount: number;
   quizScore?: number;
   year: Year;
+  mergedCount?: number;
 }): Level {
   let level = 1;
   if (opts.repoCount >= 1) level += 1;
@@ -21,6 +23,7 @@ export function calcLevel(opts: {
   }
   if (opts.year !== "1st year") level += 0.5;
   level = Math.floor(level);
+  level += opts.mergedCount ?? 0;
   return Math.min(5, Math.max(1, level)) as Level;
 }
 
@@ -31,6 +34,7 @@ export function levelReason(lang: LanguageSkill): string {
     parts.push(`${lang.repoCount} repo${lang.repoCount === 1 ? "" : "s"} in ${lang.name}`);
   }
   if (lang.quizScore !== undefined) parts.push(`${lang.quizScore}/5 on skill check`);
+  if (lang.mergedCount) parts.push(`${lang.mergedCount} merged PR${lang.mergedCount === 1 ? "" : "s"}`);
   if (parts.length === 0) parts.push("starting level");
   return `Level ${lang.level}: ${parts.join(", ")}`;
 }
