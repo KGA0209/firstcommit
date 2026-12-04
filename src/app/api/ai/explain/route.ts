@@ -66,7 +66,8 @@ export async function POST(req: Request) {
         system: explainSystem(level, language),
         prompt: issueContext(detail),
         schema: EXPLAIN_SCHEMA,
-        timeoutMs: 35000,
+        // If we already have a good saved explanation, don't make the student wait long for AI
+        timeoutMs: SAVED[key] ? 10000 : 30000,
       });
       const result: ExplainResponse = { explanation: clean(explanation), source: "ai" };
       if (result.explanation.summary) {

@@ -11,4 +11,5 @@ externalPort = 80
 [deployment]
 deploymentTarget = "autoscale"
 build = ["sh", "-c", "npm install && npm run build"]
-run = ["sh", "-c", "npm run start"]
+# PORT=3000 matches localPort in [[ports]] above (the app must listen on 0.0.0.0 and this port)
+run = ["sh", "-c", "PORT=3000 npm run start"]
