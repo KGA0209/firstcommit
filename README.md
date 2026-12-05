@@ -24,8 +24,9 @@ Built by **Fivestack** for **CoNSTruct 2.0** (a Product x AI hackathon by Replit
 | ![First PR checklist](docs/screenshots/issue-checklist.png) | **First PR checklist.** 9 steps with real commands, from "ask to work on it" to "open a pull request". Your progress is saved. |
 | ![My Journey](docs/screenshots/journey-levelup.png) | **My Journey.** Track every saved issue from Interested → Working → PR opened → Merged. Each merge gives you **+1 level** in that language, with confetti. |
 | ![Projects](docs/screenshots/projects.png) | **Recommended projects.** Active projects with open beginner issues, by domain (Web, AI/ML, Dev tools, Mobile, Data). Ranked only by fit and activity, never by brand. |
+| ![Repo Friendliness Score](docs/screenshots/friendliness.png) | **Repo Friendliness Score.** A 0–100 score from real GitHub data: how many first-time contributors got merged in the last 90 days, how fast PRs are merged, how recently the code changed, helpful files (CONTRIBUTING, templates, code of conduct) and open beginner issues, minus PRs left waiting. Hover or tap the badge for a plain-English breakdown. Shown on project cards, the issue page and Home, plus a small dot on every issue. Filter with "Friendly repos only" or sort by "Friendliest". |
 | ![Skill Profile](docs/screenshots/profile.png) | **Skill Profile.** We read your public GitHub repos and give you a 5-question code-reading quiz. Your level (1-5) per language is simple and explained, e.g. "Level 3: 5 repos in Python, 4/5 on skill check". |
-| ![Learn](docs/screenshots/learn.png) | **Learn (open-source words).** Words like *fork*, *branch*, *PR* and *merge* in one line each, with a tiny example. These words have a dotted underline across the app; hover or tap them to see the meaning. |
+| ![Learn](docs/screenshots/learn.png) | **Learn (open-source words).** 55 words like *fork*, *rebase*, *CI* and *squash and merge*, in one line each with a tiny example, grouped in 5 categories (Git basics, Working on GitHub, Code quality, Community, FirstCommit words). Filter by category or search. These words have a dotted underline across the app; hover or tap them to see the meaning. |
 
 Also: an **Ask AI** mentor chat on every issue (it gives hints, not the full fix), a **⌘K command palette** (Ctrl+K on Windows) with keyboard shortcuts (`g i` Issues, `g j` Journey, `/` search, `?` all shortcuts), light and dark mode, export/import of your profile, and a layout that works on phones.
 
@@ -42,7 +43,7 @@ Also: an **Ask AI** mentor chat on every issue (it gives hints, not the full fix
 ### Built to never break during a demo
 
 - **Demo mode:** "Try the demo" on the landing page loads a ready profile and two example saved issues.
-- **Saved examples:** if GitHub can't be reached (rate limit, no internet), the app shows saved real issues and projects with a small "Showing saved examples" note.
+- **Saved examples:** if GitHub can't be reached (rate limit, no internet), the app shows saved real issues, projects and friendliness scores with a small "Showing saved examples" note.
 - **AI fallbacks:** if Gemini is busy, the app tries several backup models. If all fail, it shows a saved explanation or a simple guide made without AI. Difficulty badges fall back to a simple rule-based estimate.
 - **No accounts, no database.** Your profile and journey live in your browser (localStorage).
 
@@ -150,7 +151,7 @@ All GitHub and Gemini calls happen in **server routes** (`src/app/api/*`), so ke
 src/
   app/                 landing (/) and /onboarding
     (app)/             pages inside the app shell: /home, /issues, /projects, /journey, /learn, /profile
-    api/               server routes: issues, issue, projects, github/user, stats, ai/{difficulty,explain,chat}
+    api/               server routes: issues, issue, projects, repo-health, github/user, stats, ai/{difficulty,explain,chat}
   components/          UI, grouped by page (shell/, home/, issues/, issue/, journey/, ...)
   lib/                 types, levels, quiz bank, glossary, localStorage helpers
     server/            GitHub + Gemini helpers, prompts, cache (server only)

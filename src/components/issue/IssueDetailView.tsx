@@ -8,6 +8,7 @@ import { CursorLoader } from "@/components/Logo";
 import { Dropdown } from "@/components/Dropdown";
 import { GithubIcon } from "@/components/GithubIcon";
 import { Markdown } from "@/components/Markdown";
+import { FriendlinessPanel } from "@/components/FriendlinessBadge";
 import { useToast } from "@/components/Toast";
 import { formatStars, timeAgo } from "@/components/issues/IssueRow";
 import { Explainer } from "./Explainer";
@@ -196,6 +197,8 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
               <p className="mt-1 text-[13px] text-muted">About {difficulty.estimatedHours} hour{difficulty.estimatedHours === 1 ? "" : "s"} for you</p>
             )}
           </Panel>
+
+          <FriendlinessPanel repo={`${detail.owner}/${detail.repo}`} />
 
           <Panel title="Your journey">
             {savedItem ? (

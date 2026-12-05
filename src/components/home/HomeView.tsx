@@ -7,9 +7,12 @@ import { ArrowRight, CircleDot, Star } from "lucide-react";
 import { buttonClass, DifficultyBadge, EmptyState, FitsChip, LevelChip, PageHeader, Panel, ProgressBar, Skeleton } from "@/components/ui";
 import { IssueList, IssueRow, IssueRowSkeleton, formatStars, timeAgo } from "@/components/issues/IssueRow";
 import { ContinuePanel } from "@/components/shell/RightRail";
+import { FriendlinessBadge } from "@/components/FriendlinessBadge";
 import { useToast } from "@/components/Toast";
 import { saveIssue, unsaveIssue, useProfile, useSavedIssues } from "@/lib/profile";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
+import { useRepoHealth } from "@/lib/useRepoHealth";
+import { FRIENDLY_MIN } from "@/lib/friendliness";
 import { fitsLevel } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { publishFeed } from "@/lib/feedStore";
@@ -70,6 +73,8 @@ export function HomeView() {
 
   // Rate only the issues shown here (answers are cached for 24h)
   const ai = useAiDifficulty(issues ? issues.slice(0, 10) : NONE, level);
+  // Repo friendliness for the same 10 issues: friendly repos (60+) are shown first
+  const health = useRepoHealth((issues ?? []).slice(0, 10).map((i) => `${i.owner}/${i.repo}`));
 
   if (profile === undefined || saved === undefined) return <HomeSkeleton />;
   if (!profile) {
@@ -84,12 +89,16 @@ export function HomeView() {
     );
   }
 
-  // Issue of the day: one "fits you" issue, a different one each day
+  // Rank the issues: "fits you" counts most, then a friendly repo (score 60+)
   const withDiff = (issues ?? []).slice(0, 10).map((i) => ({ issue: i, d: ai.get(i) }));
-  const fitting = withDiff.filter((x) => x.d && fitsLevel(x.d.level, level));
-  const pool = fitting.length ? fitting : withDiff;
+  const rank = (x: (typeof withDiff)[number]) =>
+    (x.d && fitsLevel(x.d.level, level) ? 2 : 0) +
+    ((health.get(`${x.issue.owner}/${x.issue.repo}`)?.score ?? -1) >= FRIENDLY_MIN ? 1 : 0);
+  const ranked = [...withDiff].sort((a, b) => rank(b) - rank(a));
+  // Issue of the day: one of the best-ranked issues, a different one each day
+  const pool = ranked.filter((x) => rank(x) === rank(ranked[0]));
   const today = pool.length ? pool[day % pool.length] : undefined;
-  const recommended = [...fitting, ...withDiff.filter((x) => !fitting.includes(x))].filter((x) => x !== today).slice(0, 3);
+  const recommended = ranked.filter((x) => x !== today).slice(0, 3);
 
   const savedKeys = new Set(saved.map((s) => s.key));
   const toggleSave = (issue: FeedIssue) => {
@@ -153,6 +162,7 @@ export function HomeView() {
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {today.d && <DifficultyBadge info={today.d} />}
                 {today.d && fitsLevel(today.d.level, level) && <FitsChip />}
+                <FriendlinessBadge repo={`${today.issue.owner}/${today.issue.repo}`} />
               </div>
               {today.d?.reason && <p className="mt-2 text-[13px] text-muted">{today.d.reason}</p>}
             </div>

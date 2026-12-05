@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { DifficultyBadge, difficultyDot, FitsChip } from "@/components/ui";
+import { FriendlinessBadge } from "@/components/FriendlinessBadge";
 import { fitsLevel } from "@/lib/levels";
 import type { DifficultyInfo, FeedIssue } from "@/lib/types";
 
@@ -57,6 +58,8 @@ export function IssueRow({
         </h3>
         <p className="mt-0.5 text-[12.5px] text-muted">
           <b className="font-semibold text-ink">{issue.owner}/{issue.repo}</b>
+          {/* Repo friendliness: tiny dot, hover or tap for the breakdown */}
+          <FriendlinessBadge repo={`${issue.owner}/${issue.repo}`} variant="dot" className="ml-0.5" />
           {issue.repoStars >= 0 && <> · ★ {formatStars(issue.repoStars)}</>}
           {" "}· updated {timeAgo(issue.updatedAt)} · {issue.comments} comment{issue.comments === 1 ? "" : "s"}
           {issue.domainMatch && <> · {issue.domainMatch}</>}

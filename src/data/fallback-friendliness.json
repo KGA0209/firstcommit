@@ -1,0 +1,470 @@
+{
+  "apache/airflow": {
+    "repo": "apache/airflow",
+    "activityDays": 0,
+    "newcomerMerges": 8,
+    "mergeSpeedDays": 0.8,
+    "staleOpenPRs": 99,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 87
+    },
+    "goodFirstIssues": 91,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:24:36.508Z"
+  },
+  "crewAIInc/crewAI": {
+    "repo": "crewAIInc/crewAI",
+    "activityDays": 0,
+    "newcomerMerges": 4,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 99,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 8,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:33.792Z"
+  },
+  "louislam/uptime-kuma": {
+    "repo": "louislam/uptime-kuma",
+    "activityDays": 0,
+    "newcomerMerges": 11,
+    "mergeSpeedDays": 0.3,
+    "staleOpenPRs": 86,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 100
+    },
+    "goodFirstIssues": 9,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:33.800Z"
+  },
+  "usebruno/bruno": {
+    "repo": "usebruno/bruno",
+    "activityDays": 0,
+    "newcomerMerges": 10,
+    "mergeSpeedDays": 5.1,
+    "staleOpenPRs": 100,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 15,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:33.807Z"
+  },
+  "excalidraw/excalidraw": {
+    "repo": "excalidraw/excalidraw",
+    "activityDays": 0,
+    "newcomerMerges": 2,
+    "mergeSpeedDays": 0.1,
+    "staleOpenPRs": 100,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": false,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 62
+    },
+    "goodFirstIssues": 25,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:33.811Z"
+  },
+  "highlightjs/highlight.js": {
+    "repo": "highlightjs/highlight.js",
+    "activityDays": 23,
+    "newcomerMerges": 6,
+    "mergeSpeedDays": 9.6,
+    "staleOpenPRs": 52,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 87
+    },
+    "goodFirstIssues": 14,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:38.173Z"
+  },
+  "repowise-dev/repowise": {
+    "repo": "repowise-dev/repowise",
+    "activityDays": 0,
+    "newcomerMerges": 7,
+    "mergeSpeedDays": 0.1,
+    "staleOpenPRs": 99,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 55,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:38.155Z"
+  },
+  "canonical/cloud-init": {
+    "repo": "canonical/cloud-init",
+    "activityDays": 0,
+    "newcomerMerges": 6,
+    "mergeSpeedDays": 2.6,
+    "staleOpenPRs": 5,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 15,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:38.162Z"
+  },
+  "searxng/searxng": {
+    "repo": "searxng/searxng",
+    "activityDays": 0,
+    "newcomerMerges": 14,
+    "mergeSpeedDays": 0.6,
+    "staleOpenPRs": 19,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 3,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:38.167Z"
+  },
+  "fury-gl/fury": {
+    "repo": "fury-gl/fury",
+    "activityDays": 0,
+    "newcomerMerges": 10,
+    "mergeSpeedDays": 2.9,
+    "staleOpenPRs": 31,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 13,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:38.171Z"
+  },
+  "jonescompneurolab/hnn-core": {
+    "repo": "jonescompneurolab/hnn-core",
+    "activityDays": 1,
+    "newcomerMerges": 1,
+    "mergeSpeedDays": 6.4,
+    "staleOpenPRs": 53,
+    "community": {
+      "contributing": false,
+      "codeOfConduct": true,
+      "prTemplate": false,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 62
+    },
+    "goodFirstIssues": 16,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:24:50.130Z"
+  },
+  "langgenius/dify": {
+    "repo": "langgenius/dify",
+    "activityDays": 0,
+    "newcomerMerges": 8,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 100,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 100
+    },
+    "goodFirstIssues": 11,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:42.626Z"
+  },
+  "uxlfoundation/scikit-learn-intelex": {
+    "repo": "uxlfoundation/scikit-learn-intelex",
+    "activityDays": 0,
+    "newcomerMerges": 3,
+    "mergeSpeedDays": 2.8,
+    "staleOpenPRs": 24,
+    "community": {
+      "contributing": false,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 11,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:42.630Z"
+  },
+  "hiero-ledger/hiero-sdk-js": {
+    "repo": "hiero-ledger/hiero-sdk-js",
+    "activityDays": 1,
+    "newcomerMerges": 13,
+    "mergeSpeedDays": 0.3,
+    "staleOpenPRs": 1,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 100
+    },
+    "goodFirstIssues": 5,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:24:46.928Z"
+  },
+  "TMHSDigital/Free-Game-Dev-Assets": {
+    "repo": "TMHSDigital/Free-Game-Dev-Assets",
+    "activityDays": 0,
+    "newcomerMerges": 20,
+    "mergeSpeedDays": 0.3,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 100
+    },
+    "goodFirstIssues": 6,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:42.638Z"
+  },
+  "meshery/meshery.io": {
+    "repo": "meshery/meshery.io",
+    "activityDays": 0,
+    "newcomerMerges": 29,
+    "mergeSpeedDays": 0.2,
+    "staleOpenPRs": 29,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 87
+    },
+    "goodFirstIssues": 10,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:47.254Z"
+  },
+  "TanbirRamim/open-source-radar": {
+    "repo": "TanbirRamim/open-source-radar",
+    "activityDays": 0,
+    "newcomerMerges": 19,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 100
+    },
+    "goodFirstIssues": 17,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:47.238Z"
+  },
+  "nandhu-44/Git-Time-Machine": {
+    "repo": "nandhu-44/Git-Time-Machine",
+    "activityDays": 0,
+    "newcomerMerges": 2,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 100
+    },
+    "goodFirstIssues": 1,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:47.243Z"
+  },
+  "omarelshamy25x/shamy-arabic-nlp": {
+    "repo": "omarelshamy25x/shamy-arabic-nlp",
+    "activityDays": 0,
+    "newcomerMerges": 28,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 71
+    },
+    "goodFirstIssues": 81,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:24:53.372Z"
+  },
+  "Huerte/algo-solutions": {
+    "repo": "Huerte/algo-solutions",
+    "activityDays": 0,
+    "newcomerMerges": 30,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 71
+    },
+    "goodFirstIssues": 13,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:47.249Z"
+  },
+  "bloomberg/causal-ts": {
+    "repo": "bloomberg/causal-ts",
+    "activityDays": 1,
+    "newcomerMerges": 29,
+    "mergeSpeedDays": 0.3,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 87
+    },
+    "goodFirstIssues": 7,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:53.798Z"
+  },
+  "awslabs/stickler": {
+    "repo": "awslabs/stickler",
+    "activityDays": 0,
+    "newcomerMerges": 15,
+    "mergeSpeedDays": 2.9,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 87
+    },
+    "goodFirstIssues": 9,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:53.810Z"
+  },
+  "NVIDIA-NeMo/Automodel": {
+    "repo": "NVIDIA-NeMo/Automodel",
+    "activityDays": 0,
+    "newcomerMerges": 13,
+    "mergeSpeedDays": 1.4,
+    "staleOpenPRs": 100,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 75
+    },
+    "goodFirstIssues": 14,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:14.108Z"
+  },
+  "Md-Sifat-Bin-Jibon/vidsearch": {
+    "repo": "Md-Sifat-Bin-Jibon/vidsearch",
+    "activityDays": 2,
+    "newcomerMerges": 0,
+    "mergeSpeedDays": 0,
+    "staleOpenPRs": 0,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 85
+    },
+    "goodFirstIssues": 11,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:53.820Z"
+  },
+  "ML4SCI/DeepLense-AI-Scientist": {
+    "repo": "ML4SCI/DeepLense-AI-Scientist",
+    "activityDays": 0,
+    "newcomerMerges": 11,
+    "mergeSpeedDays": 4.6,
+    "staleOpenPRs": 2,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": false,
+      "prTemplate": true,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 62
+    },
+    "goodFirstIssues": 11,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:14.106Z"
+  },
+  "PyLops/pylops": {
+    "repo": "PyLops/pylops",
+    "activityDays": 0,
+    "newcomerMerges": 9,
+    "mergeSpeedDays": 0.8,
+    "staleOpenPRs": 1,
+    "community": {
+      "contributing": true,
+      "codeOfConduct": true,
+      "prTemplate": false,
+      "issueTemplate": false,
+      "license": true,
+      "healthPercentage": 62
+    },
+    "goodFirstIssues": 7,
+    "source": "saved",
+    "checkedAt": "2026-12-05T05:27:59.160Z"
+  }
+}

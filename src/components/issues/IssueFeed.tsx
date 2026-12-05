@@ -10,6 +10,8 @@ import { useToast } from "@/components/Toast";
 import { IssueList, IssueRow, IssueRowSkeleton } from "./IssueRow";
 import { saveIssue, unsaveIssue, useProfile, useSavedIssues } from "@/lib/profile";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
+import { useRepoHealth } from "@/lib/useRepoHealth";
+import { FRIENDLY_MIN } from "@/lib/friendliness";
 import { fitsLevel } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { publishFeed } from "@/lib/feedStore";
@@ -23,8 +25,8 @@ const NO_ISSUES: FeedIssue[] = [];
 type DifficultyFilter = "All" | Difficulty;
 type Sort = "updated" | "stars" | "comments";
 const SORT_LABELS: Record<Sort, string> = { updated: "Updated", stars: "Stars", comments: "Fewest comments" };
-// Filters live in the URL (?lang=&domain=&diff=&fits=1&sort=&repo=) and are remembered in localStorage.
-const FILTER_PARAMS = ["lang", "domain", "diff", "fits", "sort"] as const;
+// Filters live in the URL (?lang=&domain=&diff=&fits=1&friendly=1&sort=&repo=) and are remembered in localStorage.
+const FILTER_PARAMS = ["lang", "domain", "diff", "fits", "friendly", "sort"] as const;
 
 interface FeedState {
   key: string; // which filters these results belong to
@@ -99,6 +101,7 @@ export function IssueFeed() {
     domain: params.get("domain") ?? profile?.domains[0] ?? "Any",
     difficulty: (["Easy", "Medium", "Hard"].includes(diffParam ?? "") ? diffParam : "All") as DifficultyFilter,
     fitsOnly: params.get("fits") === "1",
+    friendlyOnly: params.get("friendly") === "1",
     sort: (sortParam && sortParam in SORT_LABELS ? sortParam : "updated") as Sort,
   };
 
@@ -108,6 +111,7 @@ export function IssueFeed() {
     const remembered: Record<string, string> = { lang: f.language, domain: f.domain };
     if (f.difficulty !== "All") remembered.diff = f.difficulty;
     if (f.fitsOnly) remembered.fits = "1";
+    if (f.friendlyOnly) remembered.friendly = "1";
     if (f.sort !== "updated") remembered.sort = f.sort;
     writeJSON(KEYS.issueFilters, remembered);
     const qs = new URLSearchParams(remembered);
@@ -174,12 +178,18 @@ export function IssueFeed() {
     }
   }
 
-  const visible = (loading ? [] : feed.issues).filter((i) => {
+  const byDifficulty = (loading ? [] : feed.issues).filter((i) => {
     const d = ai.get(i);
     if (filters.difficulty !== "All" && d?.level !== filters.difficulty) return false;
     if (filters.fitsOnly && !(d && fitsLevel(d.level, level))) return false;
     return true;
   });
+  // Repo friendliness, only for the repos in this list (the server caches each repo for 6 hours)
+  const health = useRepoHealth(byDifficulty.map((i) => `${i.owner}/${i.repo}`));
+  const visible = filters.friendlyOnly
+    ? byDifficulty.filter((i) => (health.get(`${i.owner}/${i.repo}`)?.score ?? -1) >= FRIENDLY_MIN)
+    : byDifficulty;
+  const checkingFriendly = filters.friendlyOnly && health.pending && visible.length === 0;
   if (filters.sort === "stars") visible.sort((a, b) => b.repoStars - a.repoStars);
   if (filters.sort === "comments") visible.sort((a, b) => a.comments - b.comments);
 
@@ -231,7 +241,8 @@ export function IssueFeed() {
           display={`Sort: ${SORT_LABELS[filters.sort]}`}
           onChange={(sort) => setFilters({ sort })}
         />
-        <span className="min-[760px]:ml-auto">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[760px]:ml-auto">
+          <Switch label="Friendly repos only" checked={filters.friendlyOnly} onChange={(friendlyOnly) => setFilters({ friendlyOnly })} />
           <Switch label="Fits my level" checked={filters.fitsOnly} onChange={(fitsOnly) => setFilters({ fitsOnly })} />
         </span>
       </div>
@@ -264,8 +275,8 @@ export function IssueFeed() {
       )}
 
       {/* List */}
-      {loading ? (
-        <IssueList head={<span className="flex items-center gap-2"><CursorDot /> Finding issues that fit you…</span>}>
+      {loading || checkingFriendly ? (
+        <IssueList head={<span className="flex items-center gap-2"><CursorDot /> {loading ? "Finding issues that fit you…" : "Checking which repos are friendly…"}</span>}>
           {[0, 1, 2, 3, 4].map((i) => (
             <IssueRowSkeleton key={i} />
           ))}
@@ -276,7 +287,7 @@ export function IssueFeed() {
         <FeedEmpty
           hasHidden={feed.issues.length > 0}
           repo={repo}
-          onReset={() => setFilters({ domain: "Any", difficulty: "All", fitsOnly: false }, { clearRepo: Boolean(repo && feed.issues.length === 0) })}
+          onReset={() => setFilters({ domain: "Any", difficulty: "All", fitsOnly: false, friendlyOnly: false }, { clearRepo: Boolean(repo && feed.issues.length === 0) })}
         />
       ) : (
         <IssueList
@@ -352,7 +363,7 @@ function FeedEmpty({ hasHidden, repo, onReset }: { hasHidden: boolean; repo: str
       title="No issues match these filters"
       text={
         hasHidden
-          ? "Some issues are hidden by your difficulty filters. Try turning off \"Fits my level\" or choosing any difficulty."
+          ? "Some issues are hidden by your filters. Try turning off \"Fits my level\" or \"Friendly repos only\", or choosing any difficulty."
           : "Try a different domain or language. New beginner issues appear on GitHub every day."
       }
       action={

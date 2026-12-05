@@ -5,11 +5,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, CircleDot, Clock, ExternalLink, Info, Star } from "lucide-react";
 import { buttonClass, EmptyState, ErrorState, LanguageDot, Note, Skeleton } from "@/components/ui";
-import { Dropdown } from "@/components/Dropdown";
+import { Dropdown, Switch } from "@/components/Dropdown";
+import { CursorDot } from "@/components/Logo";
+import { FriendlinessBadge } from "@/components/FriendlinessBadge";
 import { GithubIcon } from "@/components/GithubIcon";
 import { Term } from "@/components/Glossed";
 import { formatStars, timeAgo } from "@/components/issues/IssueRow";
 import { useProfile } from "@/lib/profile";
+import { useRepoHealth } from "@/lib/useRepoHealth";
+import { FRIENDLY_MIN } from "@/lib/friendliness";
 import { DOMAIN_LANGUAGES, DOMAIN_TOPICS, DOMAINS, LANGUAGES } from "@/lib/constants";
 import type { Project, ProjectsResponse, SkillProfile } from "@/lib/types";
 import fallbackProjects from "@/data/fallback-projects.json";
@@ -36,6 +40,8 @@ function whyItFits(p: Project, profile: SkillProfile | null, domain: string) {
 export function ProjectsView() {
   const profile = useProfile();
   const [picked, setPicked] = useState<{ domain?: string; language?: string }>({});
+  const [sort, setSort] = useState<"stars" | "friendliest">("stars");
+  const [friendlyOnly, setFriendlyOnly] = useState(false);
   const [data, setData] = useState<{ key: string; res?: ProjectsResponse; error?: string } | null>(null);
   const [retry, setRetry] = useState(0);
 
@@ -72,6 +78,13 @@ export function ProjectsView() {
 
   const loading = !data || data.key !== key;
 
+  // Friendliness for the projects on screen (loaded in the background)
+  const allProjects = loading ? [] : (data.res?.projects ?? []);
+  const health = useRepoHealth(allProjects.map((p) => p.fullName));
+  const scoreOf = (p: Project) => health.get(p.fullName)?.score ?? -1; // -1 = loading or unknown
+  let projects = friendlyOnly ? allProjects.filter((p) => scoreOf(p) >= FRIENDLY_MIN) : allProjects;
+  if (sort === "friendliest") projects = [...projects].sort((a, b) => scoreOf(b) - scoreOf(a));
+
   return (
     <div>
       {/* Filter bar */}
@@ -89,8 +102,21 @@ export function ProjectsView() {
           options={languageOptions.map((l) => ({ value: l, label: l }))}
           onChange={(l) => setPicked((p) => ({ ...p, language: l }))}
         />
-        <span className="text-[13px] text-muted min-[760px]:ml-auto">Ranked by fit and activity, never by brand.</span>
+        <Dropdown<"stars" | "friendliest">
+          label="Sort"
+          value={sort}
+          options={[
+            { value: "stars", label: "Fit and activity" },
+            { value: "friendliest", label: "Friendliest" },
+          ]}
+          display={`Sort: ${sort === "friendliest" ? "Friendliest" : "Fit"}`}
+          onChange={setSort}
+        />
+        <span className="min-[760px]:ml-auto">
+          <Switch label="Friendly repos only (60+)" checked={friendlyOnly} onChange={setFriendlyOnly} />
+        </span>
       </div>
+      <p className="-mt-2 mb-4 text-[13px] text-muted">Ranked by fit and activity, never by brand.</p>
 
       {profile === null && (
         <Note tone="ai" className="mb-4">
@@ -126,9 +152,23 @@ export function ProjectsView() {
             </button>
           }
         />
+      ) : friendlyOnly && projects.length === 0 ? (
+          health.pending ? (
+            <p className="flex items-center gap-2 py-6 text-sm text-muted"><CursorDot /> Checking which repos are friendly…</p>
+          ) : (
+            <EmptyState
+              title="No friendly repos here right now"
+              text="None of these projects scored 60 or more. Turn off the toggle, or try another domain or language."
+              action={
+                <button type="button" onClick={() => setFriendlyOnly(false)} className={buttonClass("secondary", "sm")}>
+                  Show all projects
+                </button>
+              }
+            />
+          )
       ) : (
         <ul className="grid grid-cols-1 gap-3 min-[1100px]:grid-cols-2">
-          {data.res?.projects.map((p, i) => (
+          {projects.map((p, i) => (
             <li key={p.id} className="fc-row-in" style={{ "--i": i } as React.CSSProperties}>
               <ProjectCard project={p} why={whyItFits(p, profile ?? null, domain)} />
             </li>
@@ -151,10 +191,11 @@ function ProjectCard({ project: p, why }: { project: Project; why: string }) {
           className="size-9 shrink-0 rounded-lg border border-border bg-surface-2"
           unoptimized // loads straight from GitHub (see Avatar in ui.tsx)
         />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-muted">{p.owner}</p>
           <h3 className="truncate font-mono text-[15px] font-extrabold tracking-[-0.3px]">{p.name}</h3>
         </div>
+        <FriendlinessBadge repo={p.fullName} className="shrink-0" />
       </div>
 
       <p className="mt-2.5 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted">{p.description || "No description."}</p>
