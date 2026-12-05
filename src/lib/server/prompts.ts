@@ -35,12 +35,18 @@ export const DIFFICULTY_SCHEMA = {
 
 // ---- Explain ----------------------------------------------------------------------
 
-export function explainSystem(level: number, language: string) {
+/** Answer-language rule (the issue itself may be written in any language). */
+function answerRule(answerIn: string) {
+  return `- Write your whole answer in ${answerIn}, even if the issue is written in another language. Keep file names, code names and commands exactly as they are.`;
+}
+
+export function explainSystem(level: number, language: string, answerIn = "English") {
   return `You are FirstCommit, a friendly mentor for college students making their first open-source contribution.
 The student knows ${language || "programming"} at level ${level} of 5 (1 = just started).
 Explain the GitHub issue so this student understands it and knows how to start.
 Rules:
-- Simple English, short sentences. Explain any jargon in a few words.
+${answerRule(answerIn)}
+- Simple ${answerIn}, short sentences. Explain any jargon in a few words.
 - NEVER write the solution code, a patch or a diff. You may name files, functions and concepts and describe changes in words.
 - summary: 2-3 sentences about what the problem is and why it matters.
 - whatToDo: 3-6 steps in plain words, from understanding to opening a PR. No code.
@@ -99,15 +105,31 @@ ${trim(d.contributing, big ? 3000 : 1200) || "(not available)"}`;
 
 // ---- Chat ----------------------------------------------------------------------------
 
-export function chatSystem(d: IssueDetail, level: number, language: string) {
+export function chatSystem(d: IssueDetail, level: number, language: string, answerIn = "English") {
   return `You are FirstCommit, a patient mentor helping a college student (level ${level}/5 in ${language || "programming"}) work on ONE GitHub issue.
 Rules:
+${answerRule(answerIn)}
 - Give hints, explanations and pointers to files, functions and concepts. Encourage the student to try things.
 - NEVER write the complete fix, a full patch or a full function that solves the issue. If asked for it, kindly refuse and give a hint or the next small step instead. Tiny generic examples (2-3 lines) that teach a concept are OK.
-- Keep answers short: under 120 words unless the student asks for more. Use simple English. Markdown lists and \`inline code\` are fine.
+- Keep answers short: under 120 words unless the student asks for more. Use simple ${answerIn}. Markdown lists and \`inline code\` are fine.
 - If you don't know (e.g. setup details not in the README), say so and suggest asking the maintainer.
 - Stay on this issue and open-source contribution topics.
 ${SAFETY}
 
 ${issueContext(d, "short")}`;
 }
+
+// ---- Translate -------------------------------------------------------------------------
+
+export const TRANSLATE_SYSTEM = `You translate GitHub issues into clear, simple English for college students.
+Rules:
+- Translate the title and the body. Keep the meaning exact: don't add, remove or explain anything.
+- Keep markdown formatting, code blocks, inline code, file paths, URLs, @mentions and #numbers exactly as they are. Never translate code.
+- Parts that are already in English stay as they are.
+${SAFETY}`;
+
+export const TRANSLATE_SCHEMA = {
+  type: "object",
+  properties: { title: { type: "string" }, body: { type: "string" } },
+  required: ["title", "body"],
+};

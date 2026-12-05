@@ -10,6 +10,7 @@ import { useToast } from "@/components/Toast";
 import { GithubPreview } from "./GithubPreview";
 import { SkillCheck } from "./SkillCheck";
 import { DOMAINS, LANGUAGE_COLORS, LANGUAGES, SUBJECTS, YEARS } from "@/lib/constants";
+import { ISSUE_LANGUAGES, toIssueLanguage, type IssueLanguage } from "@/lib/issueLanguages";
 import { QUIZ_BANK, QUIZ_LANGUAGES } from "@/lib/quiz";
 import { calcLevel, levelReason } from "@/lib/levels";
 import { KEYS, readJSON } from "@/lib/storage";
@@ -51,6 +52,7 @@ export function OnboardingForm() {
   const [subjects, setSubjects] = useState<string[]>(existing?.subjects ?? []);
   const [languages, setLanguages] = useState<string[]>(existing?.languages.map((l) => l.name) ?? []);
   const [domains, setDomains] = useState<string[]>(existing?.domains ?? []);
+  const [issueLanguage, setIssueLanguage] = useState<IssueLanguage>(toIssueLanguage(existing?.issueLanguage));
   const [repoCounts, setRepoCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries((existing?.languages ?? []).map((l) => [l.name, l.repoCount ?? 0])),
   );
@@ -169,6 +171,7 @@ export function OnboardingForm() {
       subjects,
       domains: domains.length ? domains : ["Any"],
       languages: preview,
+      issueLanguage,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -395,6 +398,21 @@ export function OnboardingForm() {
                       <Chip key={d} selected={domains.includes(d)} onClick={() => toggleDomain(d)}>
                         {domains.includes(d) && <Check className="size-3.5 text-brand-text" />}
                         {d}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium">Show issues written in</p>
+                  <p className="mt-1 text-[13px] text-muted">
+                    Many GitHub issues are written in other spoken languages. We hide those unless you choose them.
+                  </p>
+                  <div role="group" aria-label="Issue language" className="mt-3 flex flex-wrap gap-2">
+                    {ISSUE_LANGUAGES.map((l) => (
+                      <Chip key={l.code} selected={issueLanguage === l.code} onClick={() => setIssueLanguage(l.code)}>
+                        {issueLanguage === l.code && <Check className="size-3.5 text-brand-text" />}
+                        {l.label}
                       </Chip>
                     ))}
                   </div>

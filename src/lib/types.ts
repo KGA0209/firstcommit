@@ -1,5 +1,7 @@
 // Shared types used by both the browser and the server routes.
 
+import type { IssueLanguage } from "./issueLanguages";
+
 export type Level = 1 | 2 | 3 | 4 | 5;
 
 export type Year = "1st year" | "2nd year" | "3rd year" | "4th year";
@@ -21,6 +23,7 @@ export interface SkillProfile {
   subjects: string[];
   domains: string[];
   languages: LanguageSkill[]; // first item = main language
+  issueLanguage?: IssueLanguage; // human language of issues to show (default "en" = English)
   isDemo?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -77,6 +80,7 @@ export interface FeedIssue {
   repoTopics: string[];
   difficulty?: DifficultyInfo;
   domainMatch?: string; // set when the repo matches the chosen domain (e.g. "Web")
+  lang?: string; // human language of the issue text, e.g. "en", "zh" ("und" = not sure)
 }
 
 export interface IssuesResponse {
@@ -86,6 +90,8 @@ export interface IssuesResponse {
   page: number;
   source: "live" | "fallback";
   note?: string;
+  issueLanguage?: IssueLanguage; // the issue-language filter used
+  otherLanguageCount?: number; // issues on this page hidden because they're in another language
 }
 
 export interface Project {
@@ -152,6 +158,7 @@ export interface IssueDetail {
   };
   readme: string; // trimmed
   contributing: string; // trimmed, "" if none
+  lang: string; // human language of the issue text, e.g. "en" ("und" = not sure)
   source: "live" | "fallback";
 }
 
@@ -174,4 +181,10 @@ export interface ExplainResponse {
 export interface ChatMessage {
   role: "user" | "model";
   text: string;
+}
+
+export interface TranslateResponse {
+  title: string;
+  body: string;
+  from: string; // language code the issue was written in, e.g. "zh"
 }

@@ -17,6 +17,7 @@ import { fitsLevel } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { publishFeed } from "@/lib/feedStore";
 import { DOMAINS } from "@/lib/constants";
+import { matchesIssueLanguage, toIssueLanguage } from "@/lib/issueLanguages";
 import type { FeedIssue, IssuesResponse, JourneyStatus, Project, ProjectsResponse } from "@/lib/types";
 import fallbackIssues from "@/data/fallback-issues.json";
 import fallbackProjects from "@/data/fallback-projects.json";
@@ -39,12 +40,13 @@ export function HomeView() {
   const domain = profile?.domains[0] ?? "Any";
   const projectDomain = profile?.domains.find((d) => DOMAINS.includes(d)) ?? "Any";
   const level = main?.level ?? 1;
+  const issueLang = toIssueLanguage(profile?.issueLanguage); // English unless the profile says otherwise
 
   // Same requests as the Issues and Projects pages (the server caches them)
   useEffect(() => {
     if (!language) return;
     let cancelled = false;
-    fetch(`/api/issues?${new URLSearchParams({ languages: language, domain, page: "1" })}`)
+    fetch(`/api/issues?${new URLSearchParams({ languages: language, domain, page: "1", issueLang })}`)
       .then((r) => (r.ok ? (r.json() as Promise<IssuesResponse>) : Promise.reject()))
       .then((d) => {
         if (cancelled) return;
@@ -56,7 +58,7 @@ export function HomeView() {
         setDay(Math.floor(Date.now() / 86400000));
         const all = (fallbackIssues as FeedIssue[]).map((i) => ({ ...i, difficulty: estimateDifficulty(i) }));
         const same = all.filter((i) => i.repoLanguage?.toLowerCase() === language.toLowerCase());
-        setIssues(same.length ? same : all);
+        setIssues((same.length ? same : all).filter((i) => matchesIssueLanguage(i.lang, issueLang)));
       });
     fetch(`/api/projects?${new URLSearchParams({ domain: projectDomain, languages: language })}`)
       .then((r) => (r.ok ? (r.json() as Promise<ProjectsResponse>) : Promise.reject()))
@@ -65,7 +67,7 @@ export function HomeView() {
     return () => {
       cancelled = true;
     };
-  }, [language, domain, projectDomain]);
+  }, [language, domain, projectDomain, issueLang]);
 
   useEffect(() => {
     if (issues) publishFeed(issues.length, issues);

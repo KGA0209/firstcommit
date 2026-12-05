@@ -19,8 +19,8 @@ Built by **Fivestack** for **CoNSTruct 2.0** (a Product x AI hackathon by Replit
 | | |
 |---|---|
 | ![Home dashboard](docs/screenshots/home.png) | **Home.** Your dashboard: continue where you left off, an issue of the day, your journey progress and level, 3 recommended issues and 2 projects. |
-| ![Issue feed](docs/screenshots/issues.png) | **Smart issue feed.** Only open, unassigned beginner issues with no linked pull request, in projects active in the last 90 days, filtered by your language, domain and level. Each issue gets an **AI difficulty badge** (Easy / Medium / Hard) and a "Fits your level" tag. |
-| ![AI explainer](docs/screenshots/issue-explainer.png) | **AI issue explainer.** What the issue means in simple words, what to do, which files to look at, concepts to learn, setup steps from the README, and questions to ask the maintainer. The issue page has tabs: Overview, ✦ Explain, Checklist and ✦ Ask AI. |
+| ![Issue feed](docs/screenshots/issues.png) | **Smart issue feed.** Only open, unassigned beginner issues with no linked pull request, in projects active in the last 90 days, filtered by your language, domain and level. Each issue gets an **AI difficulty badge** (Easy / Medium / Hard) and a "Fits your level" tag. Issues written in other spoken languages are hidden by default (**English only**, detected offline); pick another language or "Any language" in the filter or your profile. |
+| ![AI explainer](docs/screenshots/issue-explainer.png) | **AI issue explainer.** What the issue means in simple words, what to do, which files to look at, concepts to learn, setup steps from the README, and questions to ask the maintainer. The issue page has tabs: Overview, ✦ Explain, Checklist and ✦ Ask AI. An issue written in another language gets a **✦ Translate to English** button, and the AI always answers in English. |
 | ![First PR checklist](docs/screenshots/issue-checklist.png) | **First PR checklist.** 9 steps with real commands, from "ask to work on it" to "open a pull request". Your progress is saved. |
 | ![My Journey](docs/screenshots/journey-levelup.png) | **My Journey.** Track every saved issue from Interested → Working → PR opened → Merged. Each merge gives you **+1 level** in that language, with confetti. |
 | ![Projects](docs/screenshots/projects.png) | **Recommended projects.** Active projects with open beginner issues, by domain (Web, AI/ML, Dev tools, Mobile, Data). Ranked only by fit and activity, never by brand. |
@@ -151,7 +151,7 @@ All GitHub and Gemini calls happen in **server routes** (`src/app/api/*`), so ke
 src/
   app/                 landing (/) and /onboarding
     (app)/             pages inside the app shell: /home, /issues, /projects, /journey, /learn, /profile
-    api/               server routes: issues, issue, projects, repo-health, github/user, stats, ai/{difficulty,explain,chat}
+    api/               server routes: issues, issue, projects, repo-health, github/user, stats, ai/{difficulty,explain,chat,translate}
   components/          UI, grouped by page (shell/, home/, issues/, issue/, journey/, ...)
   lib/                 types, levels, quiz bank, glossary, localStorage helpers
     server/            GitHub + Gemini helpers, prompts, cache (server only)

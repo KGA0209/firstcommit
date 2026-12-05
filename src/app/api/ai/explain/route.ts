@@ -1,5 +1,6 @@
 // POST /api/ai/explain
-// Body: { owner, repo, number, level, language, regenerate? }
+// Body: { owner, repo, number, level, language, answerLanguage?, regenerate? }
+// answerLanguage: "en" (default) or the profile's issue language, e.g. "hi". The issue itself can be in any language.
 // The server loads the issue itself (issue, comments, README, CONTRIBUTING)
 // and asks Gemini for a structured explanation.
 // Order of fallbacks: AI → saved explanation (demo dataset) → basic guide.
@@ -9,6 +10,7 @@ import { getCache, setCache, TTL } from "@/lib/server/cache";
 import { getIssueDetail, validIssueParams } from "@/lib/server/issue";
 import { EXPLAIN_SCHEMA, explainSystem, issueContext } from "@/lib/server/prompts";
 import { basicExplanation } from "@/lib/server/basic-explain";
+import { answerLanguage, languageName, toIssueLanguage } from "@/lib/issueLanguages";
 import type { ExplainResponse, Explanation } from "@/lib/types";
 import savedExplanations from "@/data/fallback-explanations.json";
 
@@ -31,7 +33,7 @@ function clean(e: Explanation): Explanation {
 }
 
 export async function POST(req: Request) {
-  let body: { owner?: string; repo?: string; number?: number | string; level?: number; language?: string; regenerate?: boolean };
+  let body: { owner?: string; repo?: string; number?: number | string; level?: number; language?: string; answerLanguage?: string; regenerate?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -43,8 +45,9 @@ export async function POST(req: Request) {
   if (!validIssueParams(owner, repo, number)) return Response.json({ error: "invalid" }, { status: 400 });
   const level = Math.min(5, Math.max(1, Math.round(Number(body.level) || 1)));
   const language = String(body.language ?? "").slice(0, 40);
+  const answerIn = answerLanguage(toIssueLanguage(body.answerLanguage));
   const key = `${owner}/${repo}#${number}`;
-  const cacheKey = `ai:explain:${key.toLowerCase()}:${level}`;
+  const cacheKey = `ai:explain:${key.toLowerCase()}:${level}:${answerIn}`;
 
   if (!body.regenerate) {
     const cached = getCache<ExplainResponse>(cacheKey);
@@ -63,7 +66,7 @@ export async function POST(req: Request) {
   if (aiConfigured()) {
     try {
       const explanation = await generateJSON<Explanation>({
-        system: explainSystem(level, language),
+        system: explainSystem(level, language, languageName(answerIn)),
         prompt: issueContext(detail),
         schema: EXPLAIN_SCHEMA,
         // If we already have a good saved explanation, don't make the student wait long for AI

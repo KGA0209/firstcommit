@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, ExternalLink, Info, Lock, MessageSquare, Star, UserCheck } from "lucide-react";
+import { Bookmark, ExternalLink, Info, Languages, LoaderCircle, Lock, MessageSquare, Star, UserCheck } from "lucide-react";
 import { buttonClass, DifficultyBadge, ErrorState, FitsChip, LanguageDot, PageHeader, Panel, Pill, Skeleton } from "@/components/ui";
 import { CursorLoader } from "@/components/Logo";
 import { Dropdown } from "@/components/Dropdown";
@@ -19,7 +19,9 @@ import { checklistDone, CHECKLIST_STEPS } from "@/lib/journey";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { fitsLevel } from "@/lib/levels";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
-import type { FeedIssue, IssueDetail, JourneyStatus } from "@/lib/types";
+import { getAiCache, setAiCache } from "@/lib/aiCache";
+import { answerLanguage, languageName, toIssueLanguage, UNSURE_LANG } from "@/lib/issueLanguages";
+import type { FeedIssue, IssueDetail, JourneyStatus, TranslateResponse } from "@/lib/types";
 
 type Load = { key: string; detail?: IssueDetail; error?: { message: string; notFound: boolean } };
 type Tab = "overview" | "explain" | "checklist" | "ask";
@@ -40,6 +42,8 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
   const [tab, setTab] = useState<Tab>("explain");
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ overview: null, explain: null, checklist: null, ask: null });
   const key = `${owner}/${repo}#${number}:${retry}`;
+  // English translation (only offered when the issue is written in another language)
+  const [translation, setTranslation] = useState<{ key: string; result?: TranslateResponse; loading?: boolean; showOriginal?: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +120,37 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
   }
 
   const savedItem = saved?.find((s) => s.key === detail.key);
+  // The AI explainer and chat answer in English, or in the profile's issue language
+  const answerIn = answerLanguage(toIssueLanguage(profile?.issueLanguage));
+  const foreign = detail.lang !== "en" && detail.lang !== UNSURE_LANG;
+  const tr = translation?.key === key ? translation : null;
+  const shown = tr?.result && !tr.showOriginal ? tr.result : null; // translated text on screen
+
+  async function translate() {
+    const cacheKey = `translate:${detail!.key}`.toLowerCase();
+    const cached = getAiCache<TranslateResponse>(cacheKey);
+    if (cached) {
+      setTranslation({ key, result: cached });
+      setTab("overview");
+      return;
+    }
+    setTranslation({ key, loading: true });
+    try {
+      const res = await fetch("/api/ai/translate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ owner: detail!.owner, repo: detail!.repo, number: detail!.number }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message ?? "Translation isn't available right now.");
+      setAiCache(cacheKey, body);
+      setTranslation({ key, result: body as TranslateResponse });
+      setTab("overview"); // show the translated issue
+    } catch (e) {
+      setTranslation(null);
+      toast((e as Error).message, "info");
+    }
+  }
   const free = detail.state === "open" && !detail.assignee;
   const fits = difficulty ? fitsLevel(difficulty.level, level) : false;
 
@@ -166,7 +201,7 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
 
   return (
     <div>
-      <PageHeader crumbs={crumbs} title={<span className="block text-[22px] leading-tight">{detail.title}</span>} />
+      <PageHeader crumbs={crumbs} title={<span className="block text-[22px] leading-tight">{shown?.title ?? detail.title}</span>} />
       <p className="-mt-3 mb-5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted">
         <span className="font-mono">#{detail.number}</span>
         <span>·</span>
@@ -177,6 +212,36 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
         <span>updated {timeAgo(detail.updatedAt)}</span>
         <span className="ml-1">{statusLine}</span>
       </p>
+
+      {foreign && (
+        <div className="-mt-2 mb-5 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <Languages className="size-3.5" /> Written in {languageName(detail.lang)}
+          </span>
+          {tr?.result ? (
+            <>
+              <span className="text-ai-text">✦ {tr.showOriginal ? "Original text" : "Translated to English by AI"}</span>
+              <button
+                type="button"
+                onClick={() => setTranslation({ ...tr, showOriginal: !tr.showOriginal })}
+                className="cursor-pointer font-medium text-brand-text hover:underline"
+              >
+                {tr.showOriginal ? "Show English" : "Show original"}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={translate}
+              disabled={tr?.loading}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-ai-soft px-3 text-xs font-semibold text-ai-text transition-opacity hover:opacity-80 disabled:cursor-wait"
+            >
+              {tr?.loading ? <LoaderCircle className="size-3.5 animate-spin" /> : <span aria-hidden="true">✦</span>}
+              {tr?.loading ? "Translating…" : "Translate to English"}
+            </button>
+          )}
+        </div>
+      )}
 
       {detail.source === "fallback" && (
         <p className="mb-5 flex items-start gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
@@ -280,8 +345,11 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
 
           {/* All tabs stay mounted, so the explanation and the chat are kept when switching */}
           <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden={tab !== "overview"} className="space-y-4">
-            <Panel title="Original issue" action={<span className="text-xs text-muted">by @{detail.author} · {timeAgo(detail.createdAt)}</span>}>
-              {detail.body ? <Markdown>{detail.body}</Markdown> : <p className="text-sm text-muted">No description.</p>}
+            <Panel
+              title={shown ? "Issue (translated to English)" : "Original issue"}
+              action={<span className="text-xs text-muted">by @{detail.author} · {timeAgo(detail.createdAt)}</span>}
+            >
+              {shown?.body || detail.body ? <Markdown>{shown?.body || detail.body}</Markdown> : <p className="text-sm text-muted">No description.</p>}
             </Panel>
             <div className="space-y-4 min-[1100px]:hidden">
               {repoPanel}
@@ -297,13 +365,13 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
             </div>
           </div>
           <div id="panel-explain" role="tabpanel" aria-labelledby="tab-explain" hidden={tab !== "explain"}>
-            <Explainer owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} />
+            <Explainer owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} answerLanguage={answerIn} />
           </div>
           <div id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" hidden={tab !== "checklist"}>
             <PrChecklist detail={detail} username={profile?.githubUsername} difficulty={difficulty} onShowExplainer={() => setTab("explain")} />
           </div>
           <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== "ask"}>
-            <AskAi owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} />
+            <AskAi owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} answerLanguage={answerIn} />
           </div>
         </div>
       </div>

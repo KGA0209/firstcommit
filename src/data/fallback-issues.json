@@ -33,7 +33,8 @@
       "dead-code",
       "developer-tools",
       "documentation"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6793557690,
@@ -69,7 +70,8 @@
       "dead-code",
       "developer-tools",
       "documentation"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6477777195,
@@ -104,7 +106,8 @@
       "cloud-init",
       "hacktoberfest",
       "python"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6671622365,
@@ -136,7 +139,8 @@
       "metasearch",
       "privacy",
       "python"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 1615730970,
@@ -168,7 +172,8 @@
       "scriptable-animations",
       "shaders",
       "simulation"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 2851393422,
@@ -200,7 +205,8 @@
       "eeg",
       "meg",
       "neuron-simulator"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6693389688,
@@ -232,7 +238,8 @@
       "automation",
       "claude",
       "deepseek"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 2841580645,
@@ -272,7 +279,8 @@
       "data-analysis",
       "gpu",
       "hacktoberfest"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6791816902,
@@ -282,7 +290,7 @@
     "number": 4847,
     "title": "[Good First Issue]: Replace `any` with a typed result in ASN1Decoder",
     "url": "https://github.com/hiero-ledger/hiero-sdk-js/issues/4847",
-    "body": "### \ud83c\udd95\ud83d\udc25 First-Time Friendly\n\nThis issue is especially welcoming for people who are new to contributing to the **Hiero JS SDK**.\n\nWe know that opening your first pull request can feel like a big step.\nIssues labeled **Good First Issue** are designed to make that experience easier, clearer, and more comfortable.\n\nNo prior knowledge of Hiero, Hedera, or distributed ledger technology is required.\nJust a basic familiarity with JavaScript and Git is more than enough to get started.\n\n### \ud83d\udc7e Description of the Issue\n\n[`src/util/ASN1-Decoder.js`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js) reads DER-encoded keys. The SDK uses it in `PrivateKey.isDerKey()` and `PrivateKey.getAlgorithm()`, for example when `PrivateKey.fromString()` checks whether a string is a DER key.\n\nTwo JSDoc types in this file are `any`: `readSequence()` returns `Array<any>` ([line 161](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js#L161)) and `read()` returns `any` ([line 176](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js#L176)). `any` switches off type checking for these values, and `npx eslint src` warns about both (`jsdoc/reject-any-type`). The file also starts with this line, which turns off one of our type checks for the whole file:\n\n```js\n/* eslint-disable @typescript-eslint/no-unsafe-return */\n```\n\nThe `read*()` methods already document what they return (`{integer}`, `{pkey}`, `{unusedBits, pubkey}`, `{oid}",
+    "body": "### 🆕🐥 First-Time Friendly\n\nThis issue is especially welcoming for people who are new to contributing to the **Hiero JS SDK**.\n\nWe know that opening your first pull request can feel like a big step.\nIssues labeled **Good First Issue** are designed to make that experience easier, clearer, and more comfortable.\n\nNo prior knowledge of Hiero, Hedera, or distributed ledger technology is required.\nJust a basic familiarity with JavaScript and Git is more than enough to get started.\n\n### 👾 Description of the Issue\n\n[`src/util/ASN1-Decoder.js`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js) reads DER-encoded keys. The SDK uses it in `PrivateKey.isDerKey()` and `PrivateKey.getAlgorithm()`, for example when `PrivateKey.fromString()` checks whether a string is a DER key.\n\nTwo JSDoc types in this file are `any`: `readSequence()` returns `Array<any>` ([line 161](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js#L161)) and `read()` returns `any` ([line 176](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/src/util/ASN1-Decoder.js#L176)). `any` switches off type checking for these values, and `npx eslint src` warns about both (`jsdoc/reject-any-type`). The file also starts with this line, which turns off one of our type checks for the whole file:\n\n```js\n/* eslint-disable @typescript-eslint/no-unsafe-return */\n```\n\nThe `read*()` methods already document what they return (`{integer}`, `{pkey}`, `{unusedBits, pubkey}`, `{oid}",
     "labels": [
       {
         "name": "Good First Issue",
@@ -304,7 +312,8 @@
       "hashgraph",
       "hedera",
       "hiero"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6791881195,
@@ -344,7 +353,8 @@
       "free-assets",
       "game-art",
       "game-assets"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6791880084,
@@ -354,7 +364,7 @@
     "number": 343,
     "title": "Catalog: four active entries paraphrase their Evidence, and the 12-item sampler line is out of date",
     "url": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/issues/343",
-    "body": "## Summary\nA sample of recent entries found Evidence lines that restate the licence instead of quoting it, and one sentence in CONTRIBUTING that no longer matches the catalog.\n\n## Items\n\n### Four active entries paraphrase the licence in Evidence instead of quoting it\n\n- `catalog/3d/kenney-furniture-kit.md:31`\n- `catalog/3d/quaternius-medieval-village-megakit.md:32`\n- `catalog/audio/kenney-ui-audio.md:30`\n- `catalog/fonts/pixelify-sans.md:31`\n\ndocs/entry-format.md:10 defines `active` as \"Licence read at the source and quoted with a date\" and CONTRIBUTING.md:38 asks for \"a dated line quoting the source\". Of 399 active entries, these four have no quotation in `## Evidence`, only a description of the page:\n- [ ] catalog/3d/kenney-furniture-kit.md:31 `- Live pack page (2026-08-25): Category 3D; tags furniture/interior/table/chair/bed; License = Creative Commons **CC0**; 140 files`\n- [ ] catalog/3d/quaternius-medieval-village-megakit.md:32 `- Live pack page (2026-08-25): License **CC0**; 304 models; formats FBX, OBJ, Blend, glTF`\n- [ ] catalog/audio/kenney-ui-audio.md:30 `- Live pack page (2026-08-24): License **Creative Commons CC0** (link to CC0 1.0). Files 50\u00d7.`\n- [ ] catalog/fonts/pixelify-sans.md:31 `- Live \\`ofl/pixelifysans/OFL.txt\\` (2026-08-24): SIL OFL 1.1 \u2014 Copyright 2021 The Pixelify Sans Project Authors.`\nThe licence values agree with the paraphrases; nothing here is wrong on the facts. The validator requires a date in Evidence (V8/V10) but not a quotation.\n\n**Impact:*",
+    "body": "## Summary\nA sample of recent entries found Evidence lines that restate the licence instead of quoting it, and one sentence in CONTRIBUTING that no longer matches the catalog.\n\n## Items\n\n### Four active entries paraphrase the licence in Evidence instead of quoting it\n\n- `catalog/3d/kenney-furniture-kit.md:31`\n- `catalog/3d/quaternius-medieval-village-megakit.md:32`\n- `catalog/audio/kenney-ui-audio.md:30`\n- `catalog/fonts/pixelify-sans.md:31`\n\ndocs/entry-format.md:10 defines `active` as \"Licence read at the source and quoted with a date\" and CONTRIBUTING.md:38 asks for \"a dated line quoting the source\". Of 399 active entries, these four have no quotation in `## Evidence`, only a description of the page:\n- [ ] catalog/3d/kenney-furniture-kit.md:31 `- Live pack page (2026-08-25): Category 3D; tags furniture/interior/table/chair/bed; License = Creative Commons **CC0**; 140 files`\n- [ ] catalog/3d/quaternius-medieval-village-megakit.md:32 `- Live pack page (2026-08-25): License **CC0**; 304 models; formats FBX, OBJ, Blend, glTF`\n- [ ] catalog/audio/kenney-ui-audio.md:30 `- Live pack page (2026-08-24): License **Creative Commons CC0** (link to CC0 1.0). Files 50×.`\n- [ ] catalog/fonts/pixelify-sans.md:31 `- Live \\`ofl/pixelifysans/OFL.txt\\` (2026-08-24): SIL OFL 1.1 — Copyright 2021 The Pixelify Sans Project Authors.`\nThe licence values agree with the paraphrases; nothing here is wrong on the facts. The validator requires a date in Evidence (V8/V10) but not a quotation.\n\n**Impact:*",
     "labels": [
       {
         "name": "good first issue",
@@ -388,7 +398,8 @@
       "free-assets",
       "game-art",
       "game-assets"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6791815401,
@@ -398,7 +409,7 @@
     "number": 4845,
     "title": "[Good First Issue]: Fix the broken Solo guide links and outdated setup notes in README and CONTRIBUTING",
     "url": "https://github.com/hiero-ledger/hiero-sdk-js/issues/4845",
-    "body": "### \ud83c\udd95\ud83d\udc25 First-Time Friendly\n\nThis issue is especially welcoming for people who are new to contributing to the **Hiero JS SDK**.\n\nWe know that opening your first pull request can feel like a big step.\nIssues labeled **Good First Issue** are designed to make that experience easier, clearer, and more comfortable.\n\nNo prior knowledge of Hiero, Hedera, or distributed ledger technology is required.\nJust a basic familiarity with JavaScript and Git is more than enough to get started.\n\n### \ud83d\udc7e Description of the Issue\n\nOur setup docs link to a \"Solo Setup Guide\" at `manual/SOLO_SETUP.md` in eight places. That file does not exist: the links came in with #3614, but the guide itself was never added. The Solo commands are described in [`manual/SOLO_QUICK_REFERENCE.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/manual/SOLO_QUICK_REFERENCE.md), and no page links to it yet.\n\nThe same docs also have three outdated facts:\n\n- [`CONTRIBUTING.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/CONTRIBUTING.md#L23) asks for `node:16`, and the Solo prerequisites in [`README.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/README.md#L327) say \"Node.js v18+\". Both are too old: the test runner (vitest 5) needs Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, and Solo needs Node.js 22 or newer.\n- [`CONTRIBUTING.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/CONTRIBUTING.md#L182) says to open pull requests against the `develop` branch. The repository has no `develop` ",
+    "body": "### 🆕🐥 First-Time Friendly\n\nThis issue is especially welcoming for people who are new to contributing to the **Hiero JS SDK**.\n\nWe know that opening your first pull request can feel like a big step.\nIssues labeled **Good First Issue** are designed to make that experience easier, clearer, and more comfortable.\n\nNo prior knowledge of Hiero, Hedera, or distributed ledger technology is required.\nJust a basic familiarity with JavaScript and Git is more than enough to get started.\n\n### 👾 Description of the Issue\n\nOur setup docs link to a \"Solo Setup Guide\" at `manual/SOLO_SETUP.md` in eight places. That file does not exist: the links came in with #3614, but the guide itself was never added. The Solo commands are described in [`manual/SOLO_QUICK_REFERENCE.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/manual/SOLO_QUICK_REFERENCE.md), and no page links to it yet.\n\nThe same docs also have three outdated facts:\n\n- [`CONTRIBUTING.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/CONTRIBUTING.md#L23) asks for `node:16`, and the Solo prerequisites in [`README.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/README.md#L327) say \"Node.js v18+\". Both are too old: the test runner (vitest 5) needs Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, and Solo needs Node.js 22 or newer.\n- [`CONTRIBUTING.md`](https://github.com/hiero-ledger/hiero-sdk-js/blob/main/CONTRIBUTING.md#L182) says to open pull requests against the `develop` branch. The repository has no `develop` ",
     "labels": [
       {
         "name": "documentation",
@@ -428,7 +439,8 @@
       "hashgraph",
       "hedera",
       "hiero"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6771010883,
@@ -484,7 +496,8 @@
       "cncf-shapes",
       "control-plane",
       "front-end"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6744838126,
@@ -520,7 +533,8 @@
       "contributing",
       "contributions-welcome",
       "developer-tools"
-    ]
+    ],
+    "lang": "en"
   },
   {
     "id": 6602669548,
@@ -550,7 +564,7 @@
     "updatedAt": "2026-12-04T09:57:02Z",
     "repoStars": 16,
     "repoLanguage": "JavaScript",
-    "repoDescription": "Time travel through any Git repository in your browser \u2014 commit graph, syntax-highlighted diffs, reflog recovery, and opt-in safe history editing. Zero dependencies.",
+    "repoDescription": "Time travel through any Git repository in your browser — commit graph, syntax-highlighted diffs, reflog recovery, and opt-in safe history editing. Zero dependencies.",
     "repoTopics": [
       "cli",
       "code-review",
@@ -560,6 +574,7 @@
       "git-graph",
       "git-gui",
       "git-history"
-    ]
+    ],
+    "lang": "en"
   }
 ]

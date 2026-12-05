@@ -62,18 +62,21 @@ export function Explainer({
   number,
   level,
   language,
+  answerLanguage = "en",
 }: {
   owner: string;
   repo: string;
   number: number;
   level: number;
   language: string;
+  answerLanguage?: string; // "en" or the profile's issue language
 }) {
   const [data, setData] = useState<{ key: string; result?: ExplainResponse; error?: string } | null>(null);
   const [run, setRun] = useState(0); // 0 = first load, >0 = regenerate
   const [autoRetried, setAutoRetried] = useState(false);
-  const key = `${owner}/${repo}#${number}:${level}:${run}`;
-  const cacheKey = `explain:${owner}/${repo}#${number}:${level}`.toLowerCase();
+  const key = `${owner}/${repo}#${number}:${level}:${answerLanguage}:${run}`;
+  // English answers keep the old key, so answers saved before this change are still used
+  const cacheKey = `explain:${owner}/${repo}#${number}:${level}${answerLanguage === "en" ? "" : `:${answerLanguage}`}`.toLowerCase();
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +91,7 @@ export function Explainer({
     fetch("/api/ai/explain", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ owner, repo, number, level, language, regenerate: run > 0 }),
+      body: JSON.stringify({ owner, repo, number, level, language, answerLanguage, regenerate: run > 0 }),
     })
       .then(async (r) => {
         const body = await r.json();

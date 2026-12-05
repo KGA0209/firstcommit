@@ -14,12 +14,14 @@ export function AskAi({
   number,
   level,
   language,
+  answerLanguage = "en",
 }: {
   owner: string;
   repo: string;
   number: number;
   level: number;
   language: string;
+  answerLanguage?: string; // "en" or the profile's issue language
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -45,7 +47,7 @@ export function AskAi({
         method: "POST",
         headers: { "content-type": "application/json" },
         // the question + up to 6 earlier messages
-        body: JSON.stringify({ owner, repo, number, level, language, messages: next.slice(-7) }),
+        body: JSON.stringify({ owner, repo, number, level, language, answerLanguage, messages: next.slice(-7) }),
       });
       const body = await res.json();
       if (!res.ok || !body.reply) throw new Error(body.message ?? "The AI mentor is busy. Please try again.");

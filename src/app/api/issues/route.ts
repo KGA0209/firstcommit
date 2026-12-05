@@ -1,12 +1,14 @@
-// GET /api/issues?languages=Python&domain=Web&page=1   (optional: &repo=owner/name)
+// GET /api/issues?languages=Python&domain=Web&page=1&issueLang=en   (optional: &repo=owner/name)
 //
 // Smart issue search:
 //  1. Ask GitHub for open, unassigned beginner issues with no linked PR,
 //     in the chosen language, updated in the last 90 days.
-//  2. Look up each repo (stars, topics) and drop repos with < 5 stars (spam filter).
-//  3. Keep issues whose repo matches the chosen domain. If none match,
+//  2. Detect the human language of each issue (English, Chinese, ...) and keep
+//     only the chosen one (issueLang, default English; "any" keeps all).
+//  3. Look up each remaining repo (stars, topics) and drop repos with < 5 stars (spam filter).
+//  4. Keep issues whose repo matches the chosen domain. If none match,
 //     fall back to language only and add a note.
-//  4. If GitHub fails, return the saved example issues instead.
+//  5. If GitHub fails, return the saved example issues instead.
 
 import { type NextRequest } from "next/server";
 import {
@@ -19,10 +21,14 @@ import {
 import { TTL } from "@/lib/server/cache";
 import { DOMAIN_LANGUAGES, DOMAIN_TOPICS } from "@/lib/constants";
 import { estimateDifficulty } from "@/lib/difficulty";
+import { detectIssueLanguage } from "@/lib/server/issue-language";
+import { matchesIssueLanguage, toIssueLanguage, type IssueLanguage } from "@/lib/issueLanguages";
 import type { FeedIssue, IssuesResponse } from "@/lib/types";
 import fallbackIssues from "@/data/fallback-issues.json";
 
-const PER_PAGE = 30; // we ask for 30 and show the ones that pass our filters
+// We ask for 50 and show the ones that pass our filters. More than before (30),
+// because the language filter removes some. Search results are cached for 10 minutes.
+const PER_PAGE = 50;
 
 interface GhIssue {
   id: number;
@@ -61,10 +67,12 @@ function matchesDomain(issue: FeedIssue, domain: string) {
   return topics.some((t) => repoTopics.includes(t) || desc.includes(t.replace(/-/g, " ")));
 }
 
-function fallbackResponse(language: string, page: number, reason: string): IssuesResponse {
+function fallbackResponse(language: string, page: number, reason: string, issueLang: IssueLanguage): IssuesResponse {
   const all = (fallbackIssues as FeedIssue[]).map((i) => ({ ...i, difficulty: estimateDifficulty(i) }));
   const sameLang = all.filter((i) => i.repoLanguage?.toLowerCase() === language.toLowerCase());
-  const issues = page > 1 ? [] : sameLang.length > 0 ? sameLang : all;
+  const pool = page > 1 ? [] : sameLang.length > 0 ? sameLang : all;
+  // The saved examples are all in English (lang: "en")
+  const issues = pool.filter((i) => matchesIssueLanguage(i.lang, issueLang));
   return {
     issues,
     totalCount: issues.length,
@@ -72,6 +80,8 @@ function fallbackResponse(language: string, page: number, reason: string): Issue
     page,
     source: "fallback",
     note: `Showing saved examples. ${reason}`,
+    issueLanguage: issueLang,
+    otherLanguageCount: pool.length - issues.length,
   };
 }
 
@@ -80,7 +90,8 @@ export async function GET(req: NextRequest) {
   const language = (params.get("languages") ?? "").split(",")[0].trim();
   const domain = params.get("domain")?.trim() ?? "";
   const repo = params.get("repo")?.trim() ?? "";
-  const page = Math.max(1, Math.min(30, Number(params.get("page")) || 1));
+  const page = Math.max(1, Math.min(20, Number(params.get("page")) || 1));
+  const issueLang = toIssueLanguage(params.get("issueLang") ?? "en");
 
   // Build the GitHub search query
   const parts = [
@@ -107,24 +118,39 @@ export async function GET(req: NextRequest) {
       err instanceof GitHubError && err.rateLimited
         ? "GitHub is rate-limiting us right now."
         : "GitHub could not be reached.";
-    return Response.json(fallbackResponse(language, page, reason));
+    return Response.json(fallbackResponse(language, page, reason, issueLang));
   }
 
-  // Look up each repo once (cached for 30 minutes)
-  const repoNames = [...new Set(search.items.map((i) => i.repository_url.split("/repos/")[1]))];
-  const repoResults = await Promise.allSettled(
-    repoNames.map((name) => cachedGithub<GhRepo>(`/repos/${name}`, TTL.repo)),
-  );
-  const repos = new Map<string, GhRepo>();
-  repoResults.forEach((r, idx) => {
-    if (r.status === "fulfilled") repos.set(repoNames[idx], r.value);
-  });
-
+  // Human language of each issue (title + start of the body). Issues in other languages are dropped
+  // here, before the repo lookups, so we don't spend GitHub requests on them.
   const seen = new Set<number>();
-  const issues: FeedIssue[] = [];
+  let otherLanguageCount = 0;
+  const items: (GhIssue & { lang: string })[] = [];
   for (const item of search.items) {
     if (seen.has(item.id) || item.assignee || item.pull_request) continue;
     seen.add(item.id);
+    const lang = detectIssueLanguage(item.title, item.body);
+    if (!matchesIssueLanguage(lang, issueLang)) {
+      otherLanguageCount++;
+      continue;
+    }
+    items.push({ ...item, lang });
+  }
+
+  // Look up each repo once (cached for 30 minutes)
+  const repoNames = [...new Set(items.map((i) => i.repository_url.split("/repos/")[1]))];
+  // 10 at a time: GitHub blocks bursts of many requests at once ("secondary rate limit")
+  const repos = new Map<string, GhRepo>();
+  for (let i = 0; i < repoNames.length; i += 10) {
+    const chunk = repoNames.slice(i, i + 10);
+    const results = await Promise.allSettled(chunk.map((name) => cachedGithub<GhRepo>(`/repos/${name}`, TTL.repo)));
+    results.forEach((r, idx) => {
+      if (r.status === "fulfilled") repos.set(chunk[idx], r.value);
+    });
+  }
+
+  const issues: FeedIssue[] = [];
+  for (const item of items) {
     const fullName = item.repository_url.split("/repos/")[1];
     const info = repos.get(fullName);
     // Spam filter: skip tiny or archived repos (keep the issue if we couldn't look the repo up)
@@ -148,6 +174,7 @@ export async function GET(req: NextRequest) {
       repoLanguage: info?.language ?? (language || null),
       repoDescription: info?.description ?? "",
       repoTopics: info?.topics ?? [],
+      lang: item.lang,
     };
     issue.difficulty = estimateDifficulty(issue);
     issues.push(issue);
@@ -178,6 +205,8 @@ export async function GET(req: NextRequest) {
     page,
     source: "live",
     note,
+    issueLanguage: issueLang,
+    otherLanguageCount,
   };
   return Response.json(body);
 }

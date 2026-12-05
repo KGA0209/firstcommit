@@ -11,6 +11,7 @@ import { useToast } from "@/components/Toast";
 import { clearProfile, getSavedIssues, useProfile } from "@/lib/profile";
 import { LEVEL_NAMES, levelReason } from "@/lib/levels";
 import { KEYS, writeJSON } from "@/lib/storage";
+import { languageName, toIssueLanguage } from "@/lib/issueLanguages";
 import type { SavedIssue, SkillProfile } from "@/lib/types";
 
 export function ProfileCard() {
@@ -145,6 +146,9 @@ export function ProfileCard() {
                 <Pill key={d}>{d}</Pill>
               ))}
             </div>
+            <p className="mt-2.5 text-[13px] text-muted">
+              Issues written in: <b className="font-semibold text-ink">{languageName(toIssueLanguage(profile.issueLanguage))}</b>
+            </p>
           </Panel>
         </div>
 

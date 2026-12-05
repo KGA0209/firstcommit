@@ -12,6 +12,7 @@ export function makeDemoProfile(): SkillProfile {
       { name: "Python", level: 2, fromGithub: false, quizScore: 3 },
       { name: "JavaScript", level: 2, fromGithub: false, repoCount: 2 },
     ],
+    issueLanguage: "en",
     isDemo: true,
     createdAt: now,
     updatedAt: now,

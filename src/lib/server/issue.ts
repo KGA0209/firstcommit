@@ -4,6 +4,7 @@
 
 import { cachedGithub, GitHubError } from "./github";
 import { TTL } from "./cache";
+import { detectIssueLanguage } from "./issue-language";
 import type { FeedIssue, IssueDetail } from "@/lib/types";
 import fallbackIssues from "@/data/fallback-issues.json";
 
@@ -134,6 +135,7 @@ export async function getIssueDetail(owner: string, repo: string, number: number
       },
       readme: cut(cleanMarkdown(decode(readmeFile)), 5000),
       contributing: cut(cleanMarkdown(contributing), 4000),
+      lang: detectIssueLanguage(issue.title, issue.body),
       source: "live",
     };
   } catch (err) {
@@ -174,6 +176,7 @@ function fromFallback(i: FeedIssue): IssueDetail {
     },
     readme: "",
     contributing: "",
+    lang: i.lang ?? "en",
     source: "fallback",
   };
 }
