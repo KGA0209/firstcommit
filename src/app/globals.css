@@ -5,7 +5,7 @@
    Spec: brand/BRAND-THEME.md. The <html data-theme="light|dark"> attribute is
    set before the first paint by the script in layout.tsx (default = system).
    A few TEXT colors are a little darker than the spec table so every text/background
-   pair passes WCAG AA (4.5:1). See "Decisions" in CLAUDE.md.
+   pair passes WCAG AA (4.5:1).
    ========================================================================== */
 
 :root,

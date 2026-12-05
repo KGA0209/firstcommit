@@ -158,7 +158,7 @@ src/
   data/                saved example issues, projects and explanations (demo fallback)
 ```
 
-See [CLAUDE.md](CLAUDE.md) for the full spec, the build phases and every design decision.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the app is built: pages, server routes, data, levels and fallbacks.
 
 ---
 

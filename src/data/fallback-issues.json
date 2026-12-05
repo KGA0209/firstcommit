@@ -110,35 +110,39 @@
     "lang": "en"
   },
   {
-    "id": 6671622365,
-    "key": "searxng/searxng#6997",
-    "owner": "searxng",
-    "repo": "searxng",
-    "number": 6997,
-    "title": "braveapi: time range filter is sent as time_range, which the Brave API ignores (needs freshness)",
-    "url": "https://github.com/searxng/searxng/issues/6997",
-    "body": "### Description\n\nIn `searx/engines/braveapi.py`, the `request()` function sends the time range filter using the parameter `time_range=past_month`, but the Brave API ignores this field and requires `freshness` (with the values `pd`, `pw`, `pm` or `py`). The fix consists of mapping `day` to `pd`, `week` to `pw`, `month` to `pm` and `year` to `py`, sending the value in the `freshness` parameter.\n\n### How to reproduce\n\nIn tests with the same query, both the search without a filter and the one with `time_range=past_month` returned 7 of 19 results older than 31 days (the oldest at 949 days), while `freshness=pm` returned none older than 31 days (maximum of 29).\n\n### Screenshots & Logs\n\n_No response_\n\n### Version of SearXNG\n\n2026.10.11+ad46ebd7d\n\n### How did you install SearXNG?\n\nDocker Compose\n\n### Code of Conduct\n\n- [X] I read the [AI Policy](https://github.com/searxng/searxng/blob/master/AI_POLICY.rst) and hereby confirm that this issue conforms with the policy.\n\n---\n\nInvestigation and testing done with Claude Code; text written by me and translated with Claude Code.\n",
+    "id": 1110594078,
+    "key": "fury-gl/fury#531",
+    "owner": "fury-gl",
+    "repo": "fury",
+    "number": 531,
+    "title": "Cylinder actor needs to use repeat_primitives by default",
+    "url": "https://github.com/fury-gl/fury/issues/531",
+    "body": "This will allow the cylinder to have the same behavior when picking vertices or edges as with other primitives.\r\n\r\nHowever, we should also keep repeat_sources as a secondary option just in case we need to use some of the other VTK filters.\r\n\r\nSee an example of box actor (using repeat_primitives) here https://github.com/fury-gl/fury/blob/master/fury/actor.py#L1696\r\n\r\nSee the current implementation of cylinder here https://github.com/fury-gl/fury/blob/master/fury/actor.py#L1564",
     "labels": [
       {
         "name": "good first issue",
-        "color": "fc0fc5"
+        "color": "7057ff"
+      },
+      {
+        "name": "type:Enhancement",
+        "color": "0052cc"
       }
     ],
-    "comments": 2,
-    "createdAt": "2026-11-28T21:57:51Z",
-    "updatedAt": "2026-12-04T13:21:06Z",
-    "repoStars": 40173,
+    "comments": 4,
+    "createdAt": "2022-01-21T15:27:54Z",
+    "updatedAt": "2026-11-23T18:20:06Z",
+    "repoStars": 306,
     "repoLanguage": "Python",
-    "repoDescription": "SearXNG is a free internet metasearch engine which aggregates results from various search services and databases. Users are neither tracked nor profiled.",
+    "repoDescription": "FURY - Free Unified Rendering in pYthon.",
     "repoTopics": [
-      "bing",
-      "brave",
-      "degoogle",
-      "duckduckgo",
-      "google",
-      "metasearch",
-      "privacy",
-      "python"
+      "3d-graphics",
+      "game-engine",
+      "hacktoberfest",
+      "python",
+      "scientific-visualization",
+      "scriptable-animations",
+      "shaders",
+      "simulation"
     ],
     "lang": "en"
   },
@@ -209,35 +213,39 @@
     "lang": "en"
   },
   {
-    "id": 6693389688,
-    "key": "langgenius/dify#47479",
-    "owner": "langgenius",
-    "repo": "dify",
-    "number": 47479,
-    "title": "remove usage of `__new__` in code",
-    "url": "https://github.com/langgenius/dify/issues/47479",
-    "body": "this is quite annoying.\n\n@dosu what do you think",
+    "id": 5215187618,
+    "key": "apache/airflow#71948",
+    "owner": "apache",
+    "repo": "airflow",
+    "number": 71948,
+    "title": "Add Real-World DAG Debugging Strategies to Airflow Docs",
+    "url": "https://github.com/apache/airflow/issues/71948",
+    "body": "### Description\n\nRight now, most of the documentation around debugging Airflow DAGs references `dag.test()` and the command line. While this is a viable way to debug DAGs, it's not typically the way that it is done at the enterprise-level.\n\nUpdate this docs page to include more \"practical\" or E2E testing techniques for DAGs. This might include running a Task and inspecting its XComs. Or re-running a single Task via the UI to validate that it ran successfully. There are tons of ways that this is done!\n\nExisting Docs: https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/debug.html\n\n### Are you willing to submit a PR?\n\n- [ ] Yes I am willing to submit a PR!\n\n### Code of Conduct\n\n- [x] I agree to follow this project's [Code of Conduct](https://github.com/apache/airflow/blob/main/CODE_OF_CONDUCT.md)\n",
     "labels": [
       {
         "name": "good first issue",
-        "color": "7057ff"
+        "color": "6cdb53"
+      },
+      {
+        "name": "kind:documentation",
+        "color": "1ED98E"
       }
     ],
-    "comments": 7,
-    "createdAt": "2026-11-30T09:45:47Z",
-    "updatedAt": "2026-12-04T12:27:25Z",
-    "repoStars": 162414,
+    "comments": 14,
+    "createdAt": "2026-08-21T14:37:27Z",
+    "updatedAt": "2026-11-29T00:18:00Z",
+    "repoStars": 47844,
     "repoLanguage": "Python",
-    "repoDescription": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without reb",
+    "repoDescription": "Apache Airflow - A platform to programmatically author, schedule, and monitor workflows",
     "repoTopics": [
-      "agent",
-      "agentic-ai",
-      "agentic-framework",
-      "agentic-workflow",
-      "ai",
+      "airflow",
+      "apache",
+      "apache-airflow",
       "automation",
-      "claude",
-      "deepseek"
+      "dag",
+      "data-engineering",
+      "data-integration",
+      "data-orchestrator"
     ],
     "lang": "en"
   },
@@ -537,43 +545,43 @@
     "lang": "en"
   },
   {
-    "id": 6602669548,
-    "key": "nandhu-44/Git-Time-Machine#20",
-    "owner": "nandhu-44",
-    "repo": "Git-Time-Machine",
-    "number": 20,
-    "title": "Benchmarks on large repositories",
-    "url": "https://github.com/nandhu-44/Git-Time-Machine/issues/20",
-    "body": "The docs say git-tm stays smooth with tens of thousands of commits. Measuring it on real repositories would back that up and catch slow spots.\n\n### What to do\n- Pick a few well-known repositories of different shapes, for example git, react, the Linux kernel (very large) and a monorepo with many branches\n- Measure time to the first page of history, scrolling through history, opening a large merge commit, time travel across many commits, blame on a long file and Insights\n- Note the machine, Node.js and git versions\n\n### Done when\n- The results are written up (a docs page or a Discussion post), with anything slow filed as a separate issue\n- Optional: a small script in the repository that repeats the measurements\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_",
+    "id": 3986267129,
+    "key": "louislam/uptime-kuma#7044",
+    "owner": "louislam",
+    "repo": "uptime-kuma",
+    "number": 7044,
+    "title": "On the maintenance creation form, link start and end times together",
+    "url": "https://github.com/louislam/uptime-kuma/issues/7044",
+    "body": "### 📑 I have found these related issues/pull requests\n\nThis issue follows a discussion here: https://github.com/louislam/uptime-kuma/issues/7042#issuecomment-3955096031\n\n### 🔖 Feature description\n\nRight now, upon new maintenance creation, start datetime and end datetime are not linked whatsoever: it's even possible to set a end time which predates the start time without raising any error.\n\nAll of this could be slightly smarter.\n\n### ✔️ Solution\n\nI see this issue in three parts:\n\n1. **The end datetime could be modified dynamically upon modification of start datetime**:\n\n    1. When start date is changed manually, use the currently selected duration to re-compute the end date accordingly. For instance:\n        - Initial situation:\n          - Start date set to 24/02/2026 01:00\n          - Duration set to 1 hour\n          - Implies end date set to 24/02/2026 02:00\n        - Change: Start date changed to 24/02/2026 03:00\n        - Provokes setting end date to 24/02/2026 04:00\n\n    2. The only exception to that should be when the user has already modified the end date manually. In that case, just select the matching duration, if applicable.\n\n2. **Changing end date or duration should keep the same behavior as the current one**:\n\n    1. When end date is changed manually, select the matching duration if applicable (start date does not change)\n\n    2. When duration is changed manually, re-compute the end date accordingly (start date does not change)\n\n3. Regarding coherence between s",
     "labels": [
       {
-        "name": "documentation",
-        "color": "0075ca"
+        "name": "feature-request",
+        "color": "a2eeef"
       },
       {
         "name": "good first issue",
-        "color": "7057ff"
+        "color": "FBCA04"
       },
       {
-        "name": "help wanted",
-        "color": "008672"
+        "name": "A:maintenance",
+        "color": "BFDADC"
       }
     ],
-    "comments": 0,
-    "createdAt": "2026-11-25T10:44:26Z",
-    "updatedAt": "2026-12-04T09:57:02Z",
-    "repoStars": 16,
+    "comments": 6,
+    "createdAt": "2026-02-24T23:16:58Z",
+    "updatedAt": "2026-11-27T08:41:14Z",
+    "repoStars": 95218,
     "repoLanguage": "JavaScript",
-    "repoDescription": "Time travel through any Git repository in your browser — commit graph, syntax-highlighted diffs, reflog recovery, and opt-in safe history editing. Zero dependencies.",
+    "repoDescription": "A fancy self-hosted monitoring tool",
     "repoTopics": [
-      "cli",
-      "code-review",
-      "commit-history",
-      "diff-viewer",
-      "git",
-      "git-graph",
-      "git-gui",
-      "git-history"
+      "docker",
+      "monitor",
+      "monitoring",
+      "responsive",
+      "self-hosted",
+      "selfhosted",
+      "single-page-app",
+      "socket-io"
     ],
     "lang": "en"
   }

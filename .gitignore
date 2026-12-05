@@ -41,5 +41,12 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Claude Code local settings
-.claude/settings.local.json
+# local notes and editor/assistant settings (kept on this machine only)
+# ([Cc] in a pattern matches C or c)
+/[Cc]LAUDE.md
+/[Aa]GENTS.md
+/.[c]laude/
+
+# local backups
+firstcommit-backup-*/
+firstcommit-notes/
