@@ -2,16 +2,17 @@
 
 import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, Search, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, Play, Search, Star } from "lucide-react";
 import { buttonClass, Chip, LanguageDot, LevelBars } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { GithubPreview } from "./GithubPreview";
 import { SkillCheck } from "./SkillCheck";
+import { SkillResult } from "./SkillResult";
 import { DOMAINS, LANGUAGE_COLORS, LANGUAGES, SUBJECTS, YEARS } from "@/lib/constants";
 import { ISSUE_LANGUAGES, toIssueLanguage, type IssueLanguage } from "@/lib/issueLanguages";
-import { QUIZ_BANK, QUIZ_LANGUAGES } from "@/lib/quiz";
+import { EXTRA_COUNT, MAIN_COUNT, QUIZ_BANK, QUIZ_LANGUAGES, READINESS_COUNT, type ReadinessResult, type SkillCheckResult } from "@/lib/quiz";
 import { calcLevel, levelReason } from "@/lib/levels";
 import { KEYS, readJSON } from "@/lib/storage";
 import { saveProfile } from "@/lib/profile";
@@ -31,14 +32,16 @@ export function OnboardingForm() {
 
   const router = useRouter();
   const toast = useToast();
+  // "Retake skill check" on the Profile page opens /onboarding?retake=1 → jump to the skill check
+  const retake = useSearchParams().get("retake") === "1";
 
-  // If a real profile exists, we are editing it.
+  // If a real profile exists, we are editing it. (When retaking, the demo profile counts too.)
   const [existing] = useState(() => {
     const p = readJSON<SkillProfile | null>(KEYS.profile, null);
-    return p && !p.isDemo ? p : null;
+    return p && (!p.isDemo || retake) ? p : null;
   });
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(retake && existing ? 3 : 0);
   const [direction, setDirection] = useState(1);
 
   // Step 1
@@ -58,19 +61,27 @@ export function OnboardingForm() {
   );
 
   // Step 4 (skill check)
+  //   intro → running (main language + readiness) → result → (optional) extra language → result
   const [pickedQuizLang, setPickedQuizLang] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<(number | null)[]>([null, null, null, null, null]);
-  const [quizIndex, setQuizIndex] = useState(0);
-  const [quizDone, setQuizDone] = useState(false);
-  const [quizSkipped, setQuizSkipped] = useState(false);
+  const [quizPhase, setQuizPhase] = useState<"intro" | "running" | "result" | "skipped">("intro");
+  const [runLang, setRunLang] = useState<string | null>(null); // the language being checked right now
+  const [checks, setChecks] = useState<Record<string, SkillCheckResult>>({}); // new results from this visit
+  const [readiness, setReadiness] = useState<ReadinessResult | undefined>(existing?.readiness);
+  const [runId, setRunId] = useState(0); // new id = new random questions
   const [nameError, setNameError] = useState(false);
 
   // The skill check uses the main language if we have questions for it.
   const mainLang = languages[0];
   const quizLang =
     pickedQuizLang ?? (mainLang && QUIZ_BANK[mainLang] ? mainLang : languages.find((l) => QUIZ_BANK[l]) ?? null);
-  const questions = quizLang ? QUIZ_BANK[quizLang] : [];
-  const score = quizLang ? answers.filter((a, i) => a === questions[i]?.answer).length : 0;
+  const isMainRun = runLang === quizLang;
+
+  function startCheck(lang: string) {
+    setRunLang(lang);
+    setRunId((n) => n + 1);
+    setQuizPhase("running");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   // ---- GitHub lookup ----------------------------------------------------------
   async function checkGithub(value = username) {
@@ -142,26 +153,28 @@ export function OnboardingForm() {
   // ---- Final profile ----------------------------------------------------------
   const preview: LanguageSkill[] = useMemo(() => {
     const names = [...languages];
-    if (quizLang && !names.includes(quizLang)) names.push(quizLang);
+    // A language checked in the skill check is added to the profile if it isn't there yet
+    for (const n of Object.keys(checks)) if (!names.includes(n)) names.push(n);
     return names.map((n) => {
+      const old = existing?.languages.find((l) => l.name === n);
       const repoCount = repoCounts[n] ?? 0;
-      let quizScore: number | undefined;
-      if (n === quizLang && quizDone && !quizSkipped) quizScore = score;
-      else if (quizSkipped) quizScore = existing?.languages.find((l) => l.name === n)?.quizScore;
-      // keep level-ups earned from merged PRs
-      const mergedCount = existing?.languages.find((l) => l.name === n)?.mergedCount;
+      // A new result replaces the old one; otherwise keep what was saved before
+      const skillCheck = checks[n] ?? old?.skillCheck;
+      const quizScore = skillCheck ? undefined : old?.quizScore; // old 5-question score, only until a new check
+      const mergedCount = old?.mergedCount; // keep level-ups earned from merged PRs
       return {
         name: n,
         repoCount,
+        skillCheck,
         quizScore,
         mergedCount,
         fromGithub: repoCount > 0,
-        level: calcLevel({ repoCount, quizScore, year, mergedCount }),
+        level: calcLevel({ repoCount, skillCheck, quizScore, year, mergedCount }),
       };
     });
-  }, [languages, quizLang, repoCounts, quizDone, quizSkipped, score, year, existing]);
+  }, [languages, checks, repoCounts, year, existing]);
 
-  function finish() {
+  function finish(href = retake ? "/profile" : "/issues") {
     const now = new Date().toISOString();
     const profile: SkillProfile = {
       name: name.trim(),
@@ -172,12 +185,14 @@ export function OnboardingForm() {
       domains: domains.length ? domains : ["Any"],
       languages: preview,
       issueLanguage,
+      readiness,
+      isDemo: existing?.isDemo,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
     if (saveProfile(profile)) {
       toast(existing ? "Profile updated" : "Profile saved");
-      router.push("/issues");
+      router.push(href);
     } else {
       toast("Couldn't save. Your browser may be blocking storage.", "info");
     }
@@ -422,14 +437,17 @@ export function OnboardingForm() {
 
             {step === 3 && (
               <section className="space-y-6">
-                {!quizDone && !quizSkipped ? (
+                {quizPhase === "intro" && (
                   <>
                     <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
-                        <h2 className="text-xl font-semibold">Quick skill check</h2>
-                        <p className="mt-1 text-sm text-muted">5 short questions about reading code. No pressure, it just helps us match you.</p>
+                        <h2 className="text-xl font-semibold">Skill check</h2>
+                        <p className="mt-1 text-sm text-muted">
+                          {MAIN_COUNT} questions about reading {quizLang ?? "code"} that adapt to you: two right in a row and they get harder.
+                          Then {READINESS_COUNT} quick questions about open source. No timer, and &ldquo;I don&apos;t know&rdquo; is always fine.
+                        </p>
                       </div>
-                      <button type="button" onClick={() => setQuizSkipped(true)} className="shrink-0 self-start whitespace-nowrap text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                      <button type="button" onClick={() => setQuizPhase("skipped")} className="shrink-0 self-start whitespace-nowrap text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
                         Skip for now
                       </button>
                     </header>
@@ -441,16 +459,7 @@ export function OnboardingForm() {
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {QUIZ_LANGUAGES.map((l) => (
-                            <Chip
-                              key={l}
-                              selected={quizLang === l}
-                              dot={LANGUAGE_COLORS[l]}
-                              onClick={() => {
-                                setPickedQuizLang(l);
-                                setAnswers([null, null, null, null, null]);
-                                setQuizIndex(0);
-                              }}
-                            >
+                            <Chip key={l} selected={quizLang === l} dot={LANGUAGE_COLORS[l]} onClick={() => setPickedQuizLang(l)}>
                               {l}
                             </Chip>
                           ))}
@@ -458,30 +467,78 @@ export function OnboardingForm() {
                       </div>
                     )}
 
-                    {quizLang ? (
-                      <SkillCheck
-                        language={quizLang}
-                        questions={questions}
-                        answers={answers}
-                        index={quizIndex}
-                        onAnswer={(choice) => setAnswers(answers.map((a, i) => (i === quizIndex ? choice : a)))}
-                        onIndex={setQuizIndex}
-                        onFinish={() => setQuizDone(true)}
-                      />
-                    ) : null}
+                    <ul className="grid gap-2 text-sm sm:grid-cols-3">
+                      {["Read real-looking code", "Find bugs, pick fixes", "Explanation after each answer"].map((t) => (
+                        <li key={t} className="flex items-center gap-2 rounded-lg border border-border bg-bg/40 px-3 py-2.5">
+                          <Check className="size-4 shrink-0 text-ok-text" /> {t}
+                        </li>
+                      ))}
+                    </ul>
+
+                    {quizLang && (
+                      <button type="button" onClick={() => startCheck(quizLang)} className={buttonClass("primary", "md")}>
+                        <Play className="size-4" /> Start the {quizLang} check
+                      </button>
+                    )}
                   </>
-                ) : (
+                )}
+
+                {quizPhase === "running" && runLang && QUIZ_BANK[runLang] && (
+                  <SkillCheck
+                    key={runId}
+                    bank={QUIZ_BANK[runLang]}
+                    count={isMainRun ? MAIN_COUNT : EXTRA_COUNT}
+                    withReadiness={isMainRun}
+                    onDone={(check, ready) => {
+                      setChecks((c) => ({ ...c, [runLang]: check }));
+                      if (ready) setReadiness(ready);
+                      setQuizPhase("result");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  />
+                )}
+
+                {quizPhase === "result" && runLang && checks[runLang] && (() => {
+                  const lang = preview.find((l) => l.name === runLang)!;
+                  const others = QUIZ_LANGUAGES.filter((l) => l !== runLang && !checks[l]);
+                  return (
+                    <div>
+                      <header className="mb-5">
+                        <h2 className="text-xl font-semibold">Your result</h2>
+                        <p className="mt-1 text-sm text-muted">Saved to your Skill Profile when you press Save. You can retake it any time from your profile.</p>
+                      </header>
+                      <SkillResult
+                        language={runLang}
+                        level={lang.level}
+                        reason={levelReason(lang)}
+                        check={checks[runLang]}
+                        readiness={isMainRun ? readiness : undefined}
+                        onNavigate={(href) => finish(href)}
+                      />
+                      {others.length > 0 && (
+                        <div className="mt-6 rounded-lg border border-border bg-bg/40 p-3.5">
+                          <p className="text-sm font-medium">Check another language <span className="font-normal text-muted">(optional, {EXTRA_COUNT} questions)</span></p>
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            {others.map((l) => (
+                              <Chip key={l} selected={false} dot={LANGUAGE_COLORS[l]} onClick={() => startCheck(l)}>
+                                {l}
+                              </Chip>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <button type="button" onClick={() => quizLang && startCheck(quizLang)} className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                        Retake the {quizLang} check
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {quizPhase === "skipped" && (
                   <div>
                     <header>
                       <h2 className="text-xl font-semibold">Your Skill Profile is ready</h2>
-                      {quizDone && !quizSkipped ? (
-                        <p className="mt-1 text-sm text-muted">
-                          You got <span className="font-semibold text-ink">{score}/5</span> on the {quizLang} skill check.
-                          {score >= 4 ? " Excellent!" : score >= 2 ? " Nice work!" : " Good start, the levels will grow as you contribute."}
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-sm text-muted">Skill check skipped. You can take it any time from your profile.</p>
-                      )}
+                      <p className="mt-1 text-sm text-muted">Skill check skipped. You can take it any time from your profile.</p>
                     </header>
                     <ul className="mt-6 divide-y divide-border rounded-xl border border-border bg-bg/40">
                       {preview.map((l) => (
@@ -498,28 +555,9 @@ export function OnboardingForm() {
                         </li>
                       ))}
                     </ul>
-                    {quizDone && !quizSkipped && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuizDone(false);
-                          setQuizIndex(0);
-                          setAnswers([null, null, null, null, null]);
-                        }}
-                        className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
-                      >
-                        Retake skill check
-                      </button>
-                    )}
-                    {quizSkipped && (
-                      <button
-                        type="button"
-                        onClick={() => setQuizSkipped(false)}
-                        className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
-                      >
-                        Take the skill check
-                      </button>
-                    )}
+                    <button type="button" onClick={() => setQuizPhase("intro")} className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+                      Take the skill check
+                    </button>
                   </div>
                 )}
               </section>
@@ -533,7 +571,7 @@ export function OnboardingForm() {
         <button
           type="button"
           onClick={() => go(step - 1)}
-          className={buttonClass("ghost", "md", step === 0 ? "invisible" : "")}
+          className={buttonClass("ghost", "md", step === 0 || quizPhase === "running" || (retake && step === 3) ? "invisible" : "")}
         >
           <ArrowLeft className="size-4" /> Back
         </button>
@@ -541,9 +579,9 @@ export function OnboardingForm() {
           <button type="button" onClick={next} disabled={!canContinue && step !== 0} className={buttonClass("primary", "md")}>
             Continue <ArrowRight className="size-4" />
           </button>
-        ) : quizDone || quizSkipped ? (
-          <button type="button" onClick={finish} className={buttonClass("primary", "md")}>
-            Save and find issues <ArrowRight className="size-4" />
+        ) : quizPhase === "result" || quizPhase === "skipped" ? (
+          <button type="button" onClick={() => finish()} className={buttonClass("primary", "md")}>
+            {retake ? "Save result" : "Save and find issues"} <ArrowRight className="size-4" />
           </button>
         ) : null}
       </div>

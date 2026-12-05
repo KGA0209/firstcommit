@@ -264,3 +264,10 @@ body {
 .md img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 .md hr { border-color: var(--border); }
 .md input[type="checkbox"] { margin-right: 6px; }
+
+/* Code in the skill check: a few theme colors, AA on --bg in both modes */
+.code-block { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; color: var(--ink); tab-size: 4; }
+.code-block .tok-kw { color: var(--ai-text); font-weight: 600; }
+.code-block .tok-str { color: var(--ok-text); }
+.code-block .tok-num { color: var(--brand-text); }
+.code-block .tok-com { color: var(--muted); font-style: italic; }

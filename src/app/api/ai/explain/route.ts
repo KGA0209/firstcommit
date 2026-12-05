@@ -8,7 +8,7 @@
 import { aiConfigured, generateJSON } from "@/lib/server/gemini";
 import { getCache, setCache, TTL } from "@/lib/server/cache";
 import { getIssueDetail, validIssueParams } from "@/lib/server/issue";
-import { EXPLAIN_SCHEMA, explainSystem, issueContext } from "@/lib/server/prompts";
+import { cleanTopics, EXPLAIN_SCHEMA, explainSystem, issueContext } from "@/lib/server/prompts";
 import { basicExplanation } from "@/lib/server/basic-explain";
 import { answerLanguage, languageName, toIssueLanguage } from "@/lib/issueLanguages";
 import type { ExplainResponse, Explanation } from "@/lib/types";
@@ -33,7 +33,7 @@ function clean(e: Explanation): Explanation {
 }
 
 export async function POST(req: Request) {
-  let body: { owner?: string; repo?: string; number?: number | string; level?: number; language?: string; answerLanguage?: string; regenerate?: boolean };
+  let body: { owner?: string; repo?: string; number?: number | string; level?: number; language?: string; answerLanguage?: string; weakTopics?: unknown; regenerate?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -47,7 +47,8 @@ export async function POST(req: Request) {
   const language = String(body.language ?? "").slice(0, 40);
   const answerIn = answerLanguage(toIssueLanguage(body.answerLanguage));
   const key = `${owner}/${repo}#${number}`;
-  const cacheKey = `ai:explain:${key.toLowerCase()}:${level}:${answerIn}`;
+  const weak = cleanTopics(body.weakTopics); // topics the student's skill check marked "needs practice"
+  const cacheKey = `ai:explain:${key.toLowerCase()}:${level}:${answerIn}${weak.length ? `:${weak.join("|").toLowerCase()}` : ""}`;
 
   if (!body.regenerate) {
     const cached = getCache<ExplainResponse>(cacheKey);
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
   if (aiConfigured()) {
     try {
       const explanation = await generateJSON<Explanation>({
-        system: explainSystem(level, language, languageName(answerIn)),
+        system: explainSystem(level, language, languageName(answerIn), weak),
         prompt: issueContext(detail),
         schema: EXPLAIN_SCHEMA,
         // If we already have a good saved explanation, don't make the student wait long for AI

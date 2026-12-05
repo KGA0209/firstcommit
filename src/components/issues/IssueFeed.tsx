@@ -12,7 +12,7 @@ import { saveIssue, unsaveIssue, useProfile, useSavedIssues } from "@/lib/profil
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
 import { useRepoHealth } from "@/lib/useRepoHealth";
 import { FRIENDLY_MIN } from "@/lib/friendliness";
-import { fitsLevel } from "@/lib/levels";
+import { fitsLevel, weakTopics } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { publishFeed } from "@/lib/feedStore";
 import { KEYS, readJSON, writeJSON } from "@/lib/storage";
@@ -151,7 +151,8 @@ export function IssueFeed() {
   }, [key]);
 
   const loading = !feed || feed.key !== key;
-  const ai = useAiDifficulty(loading ? NO_ISSUES : feed.issues, level);
+  const weak = weakTopics(profile?.languages.find((l) => l.name === filters.language)?.skillCheck);
+  const ai = useAiDifficulty(loading ? NO_ISSUES : feed.issues, level, weak);
 
   async function loadMore() {
     if (!feed) return;

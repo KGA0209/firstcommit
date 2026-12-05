@@ -4,15 +4,13 @@
 //   <FriendlinessBadge repo="owner/name" />              → "82 · Very friendly" pill
 //   <FriendlinessBadge repo="owner/name" variant="dot" /> → tiny colored dot (issue rows)
 // Hover, focus or click it to see the breakdown in plain English.
-// The popover uses "position: fixed", so cards and lists never cut it off.
+// The popover is the shared <Popover> (portal + collision handling), so nothing cuts it off.
 
-import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Panel } from "@/components/ui";
+import { Popover } from "@/components/Popover";
 import { useRepoHealth } from "@/lib/useRepoHealth";
 import type { Friendliness, FriendlinessTone, RepoHealth } from "@/lib/friendliness";
-
-const WIDTH = 300;
 
 function checkedWhen(iso: string) {
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
@@ -42,29 +40,6 @@ export function FriendlinessBadge({ repo, variant = "badge", className = "" }: {
   const f = useRepoHealth([repo]);
   const score = f.get(repo);
   const health = f.health(repo);
-  const ref = useRef<HTMLButtonElement>(null);
-  const popId = useId();
-  const [open, setOpen] = useState<{ left: number; top: number; below: boolean; pinned: boolean } | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  // Close on scroll, Escape or a click somewhere else
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(null);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!ref.current?.contains(t) && !document.getElementById(popId)?.contains(t)) close();
-    };
-    window.addEventListener("scroll", close, { passive: true, once: true });
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onDown);
-    return () => {
-      window.removeEventListener("scroll", close);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("pointerdown", onDown);
-    };
-  }, [open, popId]);
 
   // Loading: a small skeleton (badge) or a blinking dot (rows)
   if (!score) {
@@ -75,70 +50,38 @@ export function FriendlinessBadge({ repo, variant = "badge", className = "" }: {
     );
   }
 
-  function show(pinned: boolean) {
-    clearTimeout(closeTimer.current);
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - WIDTH / 2), window.innerWidth - WIDTH - 8);
-    // Open on the side with more room (the popover is about 340px tall)
-    const below = window.innerHeight - r.bottom >= 350 || window.innerHeight - r.bottom > r.top;
-    setOpen({ left, top: below ? r.bottom + 8 : r.top - 8, below, pinned });
-  }
-  const hideSoon = () => {
-    if (open?.pinned) return;
-    closeTimer.current = setTimeout(() => setOpen(null), 150);
-  };
-
   const name = score.score === null ? "Friendliness score unavailable" : `Friendliness ${score.score} out of 100, ${score.label}`;
 
   return (
-    <>
-      <button
-        ref={ref}
-        type="button"
-        aria-label={`${name}. Show details`}
-        aria-expanded={Boolean(open)}
-        aria-controls={open ? popId : undefined}
-        onMouseEnter={() => !open && show(false)}
-        onMouseLeave={hideSoon}
-        onFocus={() => !open && show(false)}
-        onBlur={hideSoon}
-        onClick={() => (open?.pinned ? setOpen(null) : show(true))}
-        className={
-          variant === "dot"
-            ? `relative z-10 inline-grid size-4 cursor-pointer place-items-center rounded-full align-middle ${className}`
-            : `inline-flex h-6 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold ${PILL[score.tone]} ${className}`
-        }
-      >
-        {variant === "dot" ? (
-          <span className={`size-2 rounded-full ${DOT[score.tone]}`} aria-hidden="true" />
-        ) : score.score === null ? (
-          "Score unavailable"
-        ) : (
-          <>
-            <span className="font-mono font-bold">{score.score}</span>
-            <span aria-hidden="true">·</span> {score.label}
-          </>
-        )}
-      </button>
-      {open && (
-        <span
-          id={popId}
-          role="dialog"
-          aria-label={`Friendliness of ${repo}`}
-          onMouseEnter={() => clearTimeout(closeTimer.current)}
-          onMouseLeave={hideSoon}
-          className="fixed z-[80] block rounded-xl border border-border bg-surface p-4 text-left text-[13px] font-normal normal-case leading-relaxed tracking-normal text-ink shadow-xl"
-          style={{ left: open.left, top: open.top, width: WIDTH, transform: open.below ? undefined : "translateY(-100%)" }}
+    <Popover role="dialog" label={`Friendliness of ${repo}`} content={<Breakdown repo={repo} score={score} health={health} />}>
+      {(props) => (
+        <button
+          type="button"
+          {...props}
+          aria-label={`${name}. Show details`}
+          className={
+            variant === "dot"
+              ? `relative z-10 inline-grid size-4 cursor-pointer place-items-center rounded-full align-middle ${className}`
+              : `inline-flex h-6 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold ${PILL[score.tone]} ${className}`
+          }
         >
-          <Breakdown repo={repo} score={score} health={health} />
-        </span>
+          {variant === "dot" ? (
+            <span className={`size-2 rounded-full ${DOT[score.tone]}`} aria-hidden="true" />
+          ) : score.score === null ? (
+            "Score unavailable"
+          ) : (
+            <>
+              <span className="font-mono font-bold">{score.score}</span>
+              <span aria-hidden="true">·</span> {score.label}
+            </>
+          )}
+        </button>
       )}
-    </>
+    </Popover>
   );
 }
 
-/** The plain-English breakdown inside the popover (spans only: it can sit inside a <p>). */
+/** The plain-English breakdown inside the popover. */
 function Breakdown({ repo, score, health }: { repo: string; score: Friendliness; health?: RepoHealth }) {
   return (
     <>

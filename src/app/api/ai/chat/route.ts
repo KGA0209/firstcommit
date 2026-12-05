@@ -4,12 +4,12 @@
 
 import { aiConfigured, generateText } from "@/lib/server/gemini";
 import { getIssueDetail, validIssueParams } from "@/lib/server/issue";
-import { chatSystem } from "@/lib/server/prompts";
+import { cleanTopics, chatSystem } from "@/lib/server/prompts";
 import { answerLanguage, languageName, toIssueLanguage } from "@/lib/issueLanguages";
 import type { ChatMessage } from "@/lib/types";
 
 export async function POST(req: Request) {
-  let body: { owner?: string; repo?: string; number?: number | string; level?: number; language?: string; answerLanguage?: string; messages?: ChatMessage[] };
+  let body: { owner?: string; repo?: string; number?: number | string; level?: number; language?: string; answerLanguage?: string; weakTopics?: unknown; messages?: ChatMessage[] };
   try {
     body = await req.json();
   } catch {
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const detail = await getIssueDetail(owner, repo, Number(number));
     const level = Math.min(5, Math.max(1, Math.round(Number(body.level) || 1)));
     const reply = await generateText({
-      system: chatSystem(detail, level, String(body.language ?? "").slice(0, 40), languageName(answerLanguage(toIssueLanguage(body.answerLanguage)))),
+      system: chatSystem(detail, level, String(body.language ?? "").slice(0, 40), languageName(answerLanguage(toIssueLanguage(body.answerLanguage))), cleanTopics(body.weakTopics)),
       contents: [...history, question].map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
       timeoutMs: 30000,
     });

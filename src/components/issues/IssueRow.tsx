@@ -67,14 +67,14 @@ export function IssueRow({
         {/* Phones: chips go under the meta line */}
         {(d || fits) && (
           <div className="relative z-10 mt-2 flex flex-wrap gap-1.5 min-[760px]:hidden">
-            {d && <DifficultyBadge info={d} />}
+            {d && <DifficultyBadge info={d} level={level} />}
             {fits && <FitsChip />}
           </div>
         )}
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-1.5 pt-0.5">
         <span className="hidden items-center gap-1.5 min-[760px]:flex">
-          {d && <DifficultyBadge info={d} />}
+          {d && <DifficultyBadge info={d} level={level} />}
           {fits && <FitsChip />}
         </span>
         {onToggleSave && (

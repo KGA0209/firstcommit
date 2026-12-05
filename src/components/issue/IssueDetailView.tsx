@@ -17,7 +17,7 @@ import { AskAi } from "./AskAi";
 import { saveIssueDetail, setIssueStatus, STATUS_LABELS, useProfile, useSavedIssues } from "@/lib/profile";
 import { checklistDone, CHECKLIST_STEPS } from "@/lib/journey";
 import { estimateDifficulty } from "@/lib/difficulty";
-import { fitsLevel } from "@/lib/levels";
+import { fitsLevel, weakTopics } from "@/lib/levels";
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
 import { getAiCache, setAiCache } from "@/lib/aiCache";
 import { answerLanguage, languageName, toIssueLanguage, UNSURE_LANG } from "@/lib/issueLanguages";
@@ -68,6 +68,7 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
   const skill = profile?.languages.find((l) => l.name === repoLang) ?? profile?.languages[0];
   const level = skill?.level ?? 1;
   const language = repoLang || skill?.name || "";
+  const weak = useMemo(() => weakTopics(skill?.skillCheck), [skill]); // from the skill check, for the AI
 
   // Difficulty: AI rating if available, else the estimate
   const asFeedIssue = useMemo<FeedIssue[]>(() => {
@@ -92,7 +93,7 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
     };
     return [{ ...base, difficulty: estimateDifficulty(base) }];
   }, [detail]);
-  const ai = useAiDifficulty(asFeedIssue, level);
+  const ai = useAiDifficulty(asFeedIssue, level, weak);
   const difficulty = asFeedIssue[0] ? ai.get(asFeedIssue[0]) : undefined;
 
   const crumbs = [
@@ -254,7 +255,7 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
         <aside className="min-w-0 space-y-3.5 min-[1100px]:order-2">
           <Panel title="Difficulty">
             <div className="flex flex-wrap items-center gap-1.5">
-              {difficulty && <DifficultyBadge info={difficulty} />}
+              {difficulty && <DifficultyBadge info={difficulty} level={level} />}
               {fits && <FitsChip />}
             </div>
             {difficulty?.reason && <p className="mt-2 text-[13px] leading-relaxed text-muted">{difficulty.reason}</p>}
@@ -365,13 +366,13 @@ export function IssueDetailView({ owner, repo, number }: { owner: string; repo: 
             </div>
           </div>
           <div id="panel-explain" role="tabpanel" aria-labelledby="tab-explain" hidden={tab !== "explain"}>
-            <Explainer owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} answerLanguage={answerIn} />
+            <Explainer owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} answerLanguage={answerIn} weakTopics={weak} />
           </div>
           <div id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" hidden={tab !== "checklist"}>
             <PrChecklist detail={detail} username={profile?.githubUsername} difficulty={difficulty} onShowExplainer={() => setTab("explain")} />
           </div>
           <div id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden={tab !== "ask"}>
-            <AskAi owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} answerLanguage={answerIn} />
+            <AskAi owner={detail.owner} repo={detail.repo} number={detail.number} level={level} language={language} answerLanguage={answerIn} weakTopics={weak} />
           </div>
         </div>
       </div>

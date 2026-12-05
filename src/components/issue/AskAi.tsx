@@ -15,6 +15,7 @@ export function AskAi({
   level,
   language,
   answerLanguage = "en",
+  weakTopics = [],
 }: {
   owner: string;
   repo: string;
@@ -22,6 +23,7 @@ export function AskAi({
   level: number;
   language: string;
   answerLanguage?: string; // "en" or the profile's issue language
+  weakTopics?: string[]; // "needs practice" topics from the skill check, the AI goes slower on them
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -47,7 +49,7 @@ export function AskAi({
         method: "POST",
         headers: { "content-type": "application/json" },
         // the question + up to 6 earlier messages
-        body: JSON.stringify({ owner, repo, number, level, language, answerLanguage, messages: next.slice(-7) }),
+        body: JSON.stringify({ owner, repo, number, level, language, answerLanguage, weakTopics, messages: next.slice(-7) }),
       });
       const body = await res.json();
       if (!res.ok || !body.reply) throw new Error(body.message ?? "The AI mentor is busy. Please try again.");

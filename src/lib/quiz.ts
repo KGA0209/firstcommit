@@ -1,207 +1,219 @@
-// Static skill-check question bank. No AI here, so it always works.
-// Each question shows a small piece of code and asks what it does.
-// `answer` is the index of the correct option.
+// The skill check. Static question banks (no AI, so it always works) + the adaptive logic.
+//
+// Question banks live in src/lib/quizBank/<language>.ts. Every question has:
+//   level  1 basics · 2 intermediate · 3 advanced
+//   topic  e.g. "functions" (labels per language below)
+//   type   output · bug · fix · concept · read
+//   options[0] is ALWAYS the correct answer in the bank. The app shuffles the options on screen.
+//
+// How a check runs (see SkillCheck.tsx):
+//   Start at level 1. Two right answers in a row → one level up (max 3).
+//   A wrong answer → stay; two wrong answers in a row → one level down.
+//   Never the same question twice; we also try to cover different topics.
+
+import { PYTHON } from "./quizBank/python";
+import { JAVASCRIPT } from "./quizBank/javascript";
+import { TYPESCRIPT } from "./quizBank/typescript";
+import { JAVA } from "./quizBank/java";
+import { CPP } from "./quizBank/cpp";
+import { GO } from "./quizBank/go";
+import { READINESS } from "./quizBank/readiness";
+
+export type QuizLevel = 1 | 2 | 3;
+export type QuizType = "output" | "bug" | "fix" | "concept" | "read";
 
 export interface QuizQuestion {
+  id: string;
+  level: QuizLevel;
+  topic: string; // a key of the bank's `topics`
+  type: QuizType;
   question: string;
-  code: string;
-  options: string[];
-  answer: number;
+  code?: string;
+  options: string[]; // options[0] is the correct answer
+  explanation: string; // 1-2 simple sentences
+  terms?: string[]; // glossary ids to learn if this is missed (readiness questions)
 }
 
-export const QUIZ_BANK: Record<string, QuizQuestion[]> = {
-  Python: [
-    {
-      question: "What does this print?",
-      code: `a = [1, 2]\nb = a\nb.append(3)\nprint(a)`,
-      options: ["[1, 2]", "[1, 2, 3]", "[3]", "Error"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `x = "5"\ny = 2\nprint(x * y)`,
-      options: ["10", "55", "Error", "5 2"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `def add(a, b=10):\n    return a + b\n\nprint(add(5))`,
-      options: ["5", "15", "Error: missing argument", "None"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `nums = [1, 2, 3, 4, 5]\nprint(nums[1:3])`,
-      options: ["[1, 2, 3]", "[2, 3]", "[2, 3, 4]", "[1, 2]"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `d = {"a": 1, "b": 2}\nd["a"] = 5\nprint(sum(d.values()))`,
-      options: ["3", "6", "7", "Error"],
-      answer: 2,
-    },
-  ],
-  JavaScript: [
-    {
-      question: "What gets logged?",
-      code: `const arr = [1, 2, 3];\nconst doubled = arr.map(n => n * 2);\nconsole.log(doubled);`,
-      options: ["[1, 2, 3]", "[2, 4, 6]", "6", "undefined"],
-      answer: 1,
-    },
-    {
-      question: "What gets logged?",
-      code: `console.log("5" + 3);`,
-      options: ["8", "53", "NaN", "Error"],
-      answer: 1,
-    },
-    {
-      question: "What gets logged?",
-      code: `let count = 0;\nfor (let i = 0; i < 3; i++) {\n  count += i;\n}\nconsole.log(count);`,
-      options: ["3", "6", "2", "0"],
-      answer: 0,
-    },
-    {
-      question: "What gets logged?",
-      code: `const user = { name: "Asha", age: 19 };\nconst { name } = user;\nconsole.log(name);`,
-      options: ["Asha", "undefined", '{ name: "Asha" }', "Error"],
-      answer: 0,
-    },
-    {
-      question: "What gets logged?",
-      code: `const nums = [5, 12, 8, 1];\nconsole.log(nums.filter(n => n > 6).length);`,
-      options: ["1", "2", "3", "4"],
-      answer: 1,
-    },
-  ],
-  TypeScript: [
-    {
-      question: "What gets logged?",
-      code: "function greet(name: string, greeting = \"Hi\") {\n  return `${greeting}, ${name}!`;\n}\nconsole.log(greet(\"Ravi\"));",
-      options: ["Hi, Ravi!", "undefined, Ravi!", "Ravi", "Type error"],
-      answer: 0,
-    },
-    {
-      question: "What gets logged?",
-      code: `let id: number | string = 42;\nid = "abc";\nconsole.log(typeof id);`,
-      options: ["number", "string", "number | string", "Type error"],
-      answer: 1,
-    },
-    {
-      question: "Which line gives a type error?",
-      code: `interface User { name: string; age?: number }\n\nconst a: User = { name: "Mia" };          // A\nconst b: User = { name: "Leo", age: 20 }; // B\nconst c: User = { age: 21 };              // C`,
-      options: ["A", "B", "C", "None of them"],
-      answer: 2,
-    },
-    {
-      question: "What gets logged?",
-      code: `const scores: number[] = [3, 7, 10];\nconst total = scores.reduce((sum, s) => sum + s, 0);\nconsole.log(total);`,
-      options: ["0", "10", "20", "[3, 7, 10]"],
-      answer: 2,
-    },
-    {
-      question: "What gets logged?",
-      code: `type Status = "open" | "closed";\n\nfunction label(s: Status) {\n  return s === "open" ? "Free to take" : "Done";\n}\nconsole.log(label("closed"));`,
-      options: ["Free to take", "Done", "closed", "Type error"],
-      answer: 1,
-    },
-  ],
-  Java: [
-    {
-      question: "What does this print?",
-      code: `int x = 7 / 2;\nSystem.out.println(x);`,
-      options: ["3", "3.5", "4", "Error"],
-      answer: 0,
-    },
-    {
-      question: "What does this print?",
-      code: `String s = "code";\nSystem.out.println(s.toUpperCase() + s.length());`,
-      options: ["CODE4", "code4", "CODE 4", "Error"],
-      answer: 0,
-    },
-    {
-      question: "What does this print?",
-      code: `int[] nums = {4, 8, 15};\nint sum = 0;\nfor (int n : nums) {\n    sum += n;\n}\nSystem.out.println(sum);`,
-      options: ["15", "23", "27", "3"],
-      answer: 2,
-    },
-    {
-      question: "What does this print?",
-      code: `String a = "hi";\nString b = a;\na = a + "!";\nSystem.out.println(b);`,
-      options: ["hi", "hi!", "null", "Error"],
-      answer: 0,
-    },
-    {
-      question: "What does this print?",
-      code: `ArrayList<Integer> list = new ArrayList<>();\nlist.add(10);\nlist.add(20);\nlist.add(0, 5);\nSystem.out.println(list);`,
-      options: ["[10, 20, 5]", "[5, 10, 20]", "[0, 10, 20]", "[10, 5, 20]"],
-      answer: 1,
-    },
-  ],
-  "C++": [
-    {
-      question: "What does this print?",
-      code: `int a = 10;\nint b = 3;\ncout << a % b << endl;`,
-      options: ["3", "1", "3.33", "0"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `void change(int x) {\n    x = 100;\n}\n\nint main() {\n    int n = 5;\n    change(n);\n    cout << n;\n}`,
-      options: ["5", "100", "0", "Compile error"],
-      answer: 0,
-    },
-    {
-      question: "What does this print?",
-      code: `vector<int> v = {1, 2, 3};\nv.push_back(4);\ncout << v.size() << " " << v.back();`,
-      options: ["3 3", "4 1", "4 4", "3 4"],
-      answer: 2,
-    },
-    {
-      question: "What does this print?",
-      code: `int x = 5;\nint &r = x;\nr = 9;\ncout << x;`,
-      options: ["5", "9", "14", "Compile error"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `string s = "open";\ns += "source";\ncout << s.length();`,
-      options: ["4", "6", "10", "11"],
-      answer: 2,
-    },
-  ],
-  Go: [
-    {
-      question: "What does this print?",
-      code: `nums := []int{1, 2, 3}\nnums = append(nums, 4)\nfmt.Println(len(nums))`,
-      options: ["3", "4", "5", "Compile error"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `func divide(a, b int) (int, int) {\n    return a / b, a % b\n}\n\nq, r := divide(17, 5)\nfmt.Println(q, r)`,
-      options: ["3 2", "3.4 0", "2 3", "Compile error"],
-      answer: 0,
-    },
-    {
-      question: "What does this print?",
-      code: `m := map[string]int{"go": 1}\nm["go"]++\nv, ok := m["rust"]\nfmt.Println(m["go"], v, ok)`,
-      options: ["1 0 false", "2 0 false", "2 nil false", "Runtime panic"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `for i := 0; i < 3; i++ {\n    defer fmt.Print(i)\n}`,
-      options: ["012", "210", "333", "Nothing"],
-      answer: 1,
-    },
-    {
-      question: "What does this print?",
-      code: `s := "hello"\nfmt.Println(strings.ToUpper(s[:2]))`,
-      options: ["HELLO", "HE", "he", "LL"],
-      answer: 1,
-    },
-  ],
+export interface QuizBank {
+  language: string;
+  codeLang: "python" | "javascript" | "typescript" | "java" | "cpp" | "go" | "text";
+  topics: Record<string, string>; // id → label, e.g. functions → "Functions & scope"
+  questions: QuizQuestion[];
+}
+
+export const QUIZ_BANK: Record<string, QuizBank> = {
+  Python: PYTHON,
+  JavaScript: JAVASCRIPT,
+  TypeScript: TYPESCRIPT,
+  Java: JAVA,
+  "C++": CPP,
+  Go: GO,
+};
+export const QUIZ_LANGUAGES = Object.keys(QUIZ_BANK);
+export { READINESS };
+
+export const MAIN_COUNT = 8; // adaptive questions for the main language
+export const EXTRA_COUNT = 5; // "Check another language"
+export const READINESS_COUNT = 3; // open-source readiness questions
+
+export const TYPE_LABELS: Record<QuizType, string> = {
+  output: "What does it print?",
+  bug: "Find the bug",
+  fix: "Pick the fix",
+  concept: "Concept",
+  read: "Read the code",
 };
 
-export const QUIZ_LANGUAGES = Object.keys(QUIZ_BANK);
+// ---- Answers and results --------------------------------------------------------
+
+export interface QuizAnswer {
+  id: string;
+  level: QuizLevel;
+  topic: string;
+  correct: boolean; // "I don't know" counts as wrong
+}
+
+export type TopicStatus = "strong" | "okay" | "practice";
+
+export interface TopicResult {
+  topic: string;
+  label: string;
+  asked: number;
+  correct: number;
+  status: TopicStatus;
+}
+
+/** Saved on the language in the Skill Profile (localStorage). */
+export interface SkillCheckResult {
+  correct: number;
+  total: number;
+  maxLevel: 0 | QuizLevel; // highest question level answered correctly (0 = none)
+  bestTopics: string[]; // topic labels answered right at maxLevel, used to explain the level
+  topics: TopicResult[];
+  seconds: number;
+  takenAt: string;
+}
+
+export type ReadinessStatus = "ready" | "almost" | "new";
+
+/** Saved on the Skill Profile. */
+export interface ReadinessResult {
+  correct: number;
+  total: number;
+  status: ReadinessStatus;
+  missedTopics: string[]; // labels, e.g. "Git basics"
+  terms: string[]; // glossary ids to learn next
+  takenAt: string;
+}
+
+// ---- Adaptive picking -------------------------------------------------------------
+
+export function shuffle<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** The level for the next question, from the answers so far. */
+export function nextLevel(answers: QuizAnswer[]): QuizLevel {
+  let level: QuizLevel = 1;
+  let rightInRow = 0;
+  let wrongInRow = 0;
+  for (const a of answers) {
+    if (a.correct) {
+      rightInRow++;
+      wrongInRow = 0;
+      if (rightInRow === 2 && level < 3) {
+        level = (level + 1) as QuizLevel;
+        rightInRow = 0;
+      }
+    } else {
+      wrongInRow++;
+      rightInRow = 0;
+      if (wrongInRow === 2 && level > 1) {
+        level = (level - 1) as QuizLevel;
+        wrongInRow = 0;
+      }
+    }
+  }
+  return level;
+}
+
+/** Pick the next question: right level, not asked yet, a topic we haven't covered if possible. */
+export function pickQuestion(pool: QuizQuestion[], answers: QuizAnswer[], level = nextLevel(answers)): QuizQuestion | undefined {
+  const asked = new Set(answers.map((a) => a.id));
+  const usedTopics = new Set(answers.map((a) => a.topic));
+  const fresh = pool.filter((q) => !asked.has(q.id));
+  // Nearest level first (the wanted one, then one away, then two away)
+  for (const distance of [0, 1, 2]) {
+    const atLevel = fresh.filter((q) => Math.abs(q.level - level) === distance);
+    if (atLevel.length === 0) continue;
+    const newTopic = atLevel.filter((q) => !usedTopics.has(q.topic));
+    return shuffle(newTopic.length ? newTopic : atLevel)[0];
+  }
+  return undefined;
+}
+
+/** Options in a random order. Returns the shuffled options and where the correct one went. */
+export function shuffledOptions(q: QuizQuestion) {
+  const order = shuffle(q.options.map((_, i) => i));
+  return { options: order.map((i) => q.options[i]), answer: order.indexOf(0) };
+}
+
+/** Readiness questions: one from each of 3 different topics, random. */
+export function pickReadiness(count = READINESS_COUNT): QuizQuestion[] {
+  const byTopic = shuffle(Object.keys(READINESS.topics));
+  return byTopic.slice(0, count).map((t) => shuffle(READINESS.questions.filter((q) => q.topic === t))[0]).filter(Boolean);
+}
+
+// ---- Scoring --------------------------------------------------------------------------
+
+export function topicResults(bank: QuizBank, answers: QuizAnswer[]): TopicResult[] {
+  const topics = [...new Set(answers.map((a) => a.topic))];
+  const solvedHarder = answers.some((a) => a.correct && a.level >= 2); // got past the basics somewhere
+  return topics.map((topic) => {
+    const mine = answers.filter((a) => a.topic === topic);
+    const right = mine.filter((a) => a.correct);
+    // Needs practice: nothing right in this topic.
+    // Strong: at least half right, and either right on a level 2-3 question here,
+    //         or all right here while solving harder questions elsewhere in the check.
+    // Okay: the rest (e.g. only basics right).
+    const halfRight = right.length * 2 >= mine.length;
+    const strong = halfRight && (right.some((a) => a.level >= 2) || (right.length === mine.length && solvedHarder));
+    const status: TopicStatus = right.length === 0 ? "practice" : strong ? "strong" : "okay";
+    return { topic, label: bank.topics[topic] ?? topic, asked: mine.length, correct: right.length, status };
+  });
+}
+
+export function scoreCheck(bank: QuizBank, answers: QuizAnswer[], seconds: number): SkillCheckResult {
+  const correct = answers.filter((a) => a.correct);
+  const maxLevel = correct.reduce<0 | QuizLevel>((m, a) => (a.level > m ? a.level : m), 0);
+  const best = correct.filter((a) => a.level === maxLevel).map((a) => bank.topics[a.topic] ?? a.topic);
+  return {
+    correct: correct.length,
+    total: answers.length,
+    maxLevel,
+    bestTopics: [...new Set(best)].slice(0, 2),
+    topics: topicResults(bank, answers),
+    seconds: Math.round(seconds),
+    takenAt: new Date().toISOString(),
+  };
+}
+
+export function scoreReadiness(questions: QuizQuestion[], answers: QuizAnswer[]): ReadinessResult {
+  const correct = answers.filter((a) => a.correct).length;
+  const missed = answers.filter((a) => !a.correct).map((a) => questions.find((q) => q.id === a.id));
+  return {
+    correct,
+    total: answers.length,
+    status: correct === answers.length ? "ready" : correct * 3 >= answers.length * 2 ? "almost" : "new",
+    missedTopics: [...new Set(missed.map((q) => (q ? READINESS.topics[q.topic] : "")).filter(Boolean))],
+    terms: [...new Set(missed.flatMap((q) => q?.terms ?? []))],
+    takenAt: new Date().toISOString(),
+  };
+}
+
+export const READINESS_LABELS: Record<ReadinessStatus, string> = { ready: "Ready", almost: "Almost", new: "New" };

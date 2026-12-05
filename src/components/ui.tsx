@@ -7,6 +7,8 @@ import { RefreshCw, TriangleExclamationPoint } from "lucide-react";
 import { LANGUAGE_COLORS } from "@/lib/constants";
 import type { Difficulty, DifficultyInfo } from "@/lib/types";
 import { LogoMark } from "./Logo";
+import { Popover } from "./Popover";
+import { fitsLevel } from "@/lib/levels";
 
 // ---- Buttons ----------------------------------------------------------------
 // Use buttonClass() on both <button> and <Link> so they look the same.
@@ -102,36 +104,55 @@ export function FitsChip({ label = "Fits you" }: { label?: string }) {
   return <Pill tone="ai">✦ {label}</Pill>;
 }
 
-/** Difficulty chip with a tooltip that explains the rating. */
-export function DifficultyBadge({ info }: { info: DifficultyInfo }) {
-  const { level, reason, estimated, skills, estimatedHours } = info;
+/**
+ * Difficulty chip. Hover, focus or tap it to see why (in a popover that is never cut off).
+ * Pass the student's level to show the "fits you" line.
+ */
+export function DifficultyBadge({ info, level }: { info: DifficultyInfo; level?: number }) {
+  const { level: diff, reason, estimated, skills, estimatedHours } = info;
+  const fits = level !== undefined ? fitsLevel(diff, level) : undefined;
   return (
-    <span className="group/badge relative inline-flex">
-      <span tabIndex={0} className={`${pill} ${difficultyChip[level]} rounded-full`}>
-        {!estimated && <span aria-hidden="true">✦</span>}
-        {level}
-        {estimated && <span className="font-medium opacity-80">· est.</span>}
-      </span>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute bottom-full right-0 z-30 mb-2 w-64 rounded-lg border border-border bg-surface p-3 text-left text-xs font-normal leading-relaxed text-ink opacity-0 shadow-lg transition-opacity group-focus-within/badge:opacity-100 group-hover/badge:opacity-100"
-      >
-        <span className="block">{reason}</span>
-        {skills && skills.length > 0 && (
-          <span className="mt-2 flex flex-wrap gap-1">
-            {skills.map((s) => (
-              <span key={s} className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted">{s}</span>
-            ))}
+    <Popover
+      content={
+        <span className="block">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={`${pill} ${difficultyChip[diff]}`}>{diff}</span>
+            {fits !== undefined && (
+              <span className={fits ? "font-semibold text-ai-text" : "text-muted"}>
+                {fits ? `✦ Fits you at Level ${level}` : `A stretch at Level ${level}`}
+              </span>
+            )}
           </span>
-        )}
-        {estimatedHours !== undefined && (
-          <span className="mt-2 block text-muted">About {estimatedHours} hour{estimatedHours === 1 ? "" : "s"} for you</span>
-        )}
-        <span className="mt-1.5 block text-muted">
-          {estimated ? "Estimated with simple rules." : "✦ Rated by AI for your level."}
+          {skills && skills.length > 0 && (
+            <span className="mt-2.5 flex flex-wrap gap-1">
+              {skills.map((s) => (
+                <span key={s} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11.5px] text-muted">{s}</span>
+              ))}
+            </span>
+          )}
+          {estimatedHours !== undefined && (
+            <span className="mt-2 block font-semibold">About {estimatedHours} hour{estimatedHours === 1 ? "" : "s"} for you</span>
+          )}
+          {reason && <span className="mt-1.5 block text-muted">{reason}</span>}
+          <span className={`mt-2.5 block border-t border-border pt-2 text-xs ${estimated ? "text-muted" : "font-medium text-ai-text"}`}>
+            {estimated ? "Estimated with simple rules (AI rating not ready yet)." : "✦ Rated by AI for your level"}
+          </span>
         </span>
-      </span>
-    </span>
+      }
+    >
+      {(props) => (
+        <button
+          type="button"
+          {...props}
+          aria-label={`Difficulty: ${diff}${estimated ? ", estimated" : ", rated by AI"}`}
+          className={`${pill} ${difficultyChip[diff]} cursor-help rounded-full`}
+        >
+          {!estimated && <span aria-hidden="true">✦</span>}
+          {diff}
+          {estimated && <span className="font-medium opacity-80">· est.</span>}
+        </button>
+      )}
+    </Popover>
   );
 }
 

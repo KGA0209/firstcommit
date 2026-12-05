@@ -1,6 +1,7 @@
 // Shared types used by both the browser and the server routes.
 
 import type { IssueLanguage } from "./issueLanguages";
+import type { ReadinessResult, SkillCheckResult } from "./quiz";
 
 export type Level = 1 | 2 | 3 | 4 | 5;
 
@@ -10,7 +11,8 @@ export interface LanguageSkill {
   name: string;
   level: Level;
   fromGithub: boolean;
-  quizScore?: number; // 0-5, only for the language used in the skill check
+  skillCheck?: SkillCheckResult; // last adaptive skill check in this language (topics, accuracy, hardest level)
+  quizScore?: number; // OLD 5-question check (0-5), kept only for profiles saved before the adaptive check
   repoCount?: number; // public repos in this language (from GitHub), used to explain the level
   mergedCount?: number; // merged PRs marked in My Journey (+1 level each)
 }
@@ -24,6 +26,7 @@ export interface SkillProfile {
   domains: string[];
   languages: LanguageSkill[]; // first item = main language
   issueLanguage?: IssueLanguage; // human language of issues to show (default "en" = English)
+  readiness?: ReadinessResult; // open-source readiness questions from the skill check
   isDemo?: boolean;
   createdAt: string;
   updatedAt: string;

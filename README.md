@@ -25,7 +25,7 @@ Built by **Fivestack** for **CoNSTruct 2.0** (a Product x AI hackathon by Replit
 | ![My Journey](docs/screenshots/journey-levelup.png) | **My Journey.** Track every saved issue from Interested → Working → PR opened → Merged. Each merge gives you **+1 level** in that language, with confetti. |
 | ![Projects](docs/screenshots/projects.png) | **Recommended projects.** Active projects with open beginner issues, by domain (Web, AI/ML, Dev tools, Mobile, Data). Ranked only by fit and activity, never by brand. |
 | ![Repo Friendliness Score](docs/screenshots/friendliness.png) | **Repo Friendliness Score.** A 0–100 score from real GitHub data: how many first-time contributors got merged in the last 90 days, how fast PRs are merged, how recently the code changed, helpful files (CONTRIBUTING, templates, code of conduct) and open beginner issues, minus PRs left waiting. Hover or tap the badge for a plain-English breakdown. Shown on project cards, the issue page and Home, plus a small dot on every issue. Filter with "Friendly repos only" or sort by "Friendliest". |
-| ![Skill Profile](docs/screenshots/profile.png) | **Skill Profile.** We read your public GitHub repos and give you a 5-question code-reading quiz. Your level (1-5) per language is simple and explained, e.g. "Level 3: 5 repos in Python, 4/5 on skill check". |
+| ![Skill Profile](docs/screenshots/profile.png) | **Skill Profile.** We read your public GitHub repos and give you an adaptive skill check: 8 code-reading questions that get harder as you get them right, plus 3 about open source. Every answer is explained right away. You get a level (1-5) per language with a topic breakdown (strong / okay / needs practice), e.g. "Level 3: solved level-2 questions on Functions & scope, 6 of 8 correct, 5 Python repos on GitHub". The AI explains your weak topics more slowly. Retake it any time from your profile. |
 | ![Learn](docs/screenshots/learn.png) | **Learn (open-source words).** 55 words like *fork*, *rebase*, *CI* and *squash and merge*, in one line each with a tiny example, grouped in 5 categories (Git basics, Working on GitHub, Code quality, Community, FirstCommit words). Filter by category or search. These words have a dotted underline across the app; hover or tap them to see the meaning. |
 
 Also: an **Ask AI** mentor chat on every issue (it gives hints, not the full fix), a **⌘K command palette** (Ctrl+K on Windows) with keyboard shortcuts (`g i` Issues, `g j` Journey, `/` search, `?` all shortcuts), light and dark mode, export/import of your profile, and a layout that works on phones.
@@ -153,7 +153,7 @@ src/
     (app)/             pages inside the app shell: /home, /issues, /projects, /journey, /learn, /profile
     api/               server routes: issues, issue, projects, repo-health, github/user, stats, ai/{difficulty,explain,chat,translate}
   components/          UI, grouped by page (shell/, home/, issues/, issue/, journey/, ...)
-  lib/                 types, levels, quiz bank, glossary, localStorage helpers
+  lib/                 types, levels, skill check engine (quiz.ts) + question banks (quizBank/), glossary, localStorage helpers
     server/            GitHub + Gemini helpers, prompts, cache (server only)
   data/                saved example issues, projects and explanations (demo fallback)
 ```

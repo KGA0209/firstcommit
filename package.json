@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@floating-ui/react": "^0.27.20",
     "@google/genai": "^3.7.0",
     "eld": "^2.1.1",
     "framer-motion": "^15.0.0",

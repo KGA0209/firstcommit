@@ -3,13 +3,14 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, GraduationCap, Pencil, RotateCcw, Upload } from "lucide-react";
+import { Download, GraduationCap, ListChecks, Pencil, RotateCcw, Upload } from "lucide-react";
 import { Avatar, buttonClass, EmptyState, LanguageDot, Panel, Pill, ProgressBar, Skeleton } from "@/components/ui";
 import { LogoMark } from "@/components/Logo";
 import { GithubIcon } from "@/components/GithubIcon";
 import { useToast } from "@/components/Toast";
 import { clearProfile, getSavedIssues, useProfile } from "@/lib/profile";
 import { LEVEL_NAMES, levelReason } from "@/lib/levels";
+import { LevelPlant, ReadinessSummary, TopicBreakdown } from "@/components/onboarding/SkillResult";
 import { KEYS, writeJSON } from "@/lib/storage";
 import { languageName, toIssueLanguage } from "@/lib/issueLanguages";
 import type { SavedIssue, SkillProfile } from "@/lib/types";
@@ -134,6 +135,8 @@ export function ProfileCard() {
           </ul>
         </Panel>
 
+        <SkillCheckPanel profile={profile} />
+
         <div className="grid gap-4 min-[760px]:grid-cols-2">
           <Panel title="Studied">
             <div className="flex flex-wrap gap-1.5">
@@ -180,6 +183,54 @@ export function ProfileCard() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Last skill check: topic breakdown per language + open-source readiness + "Retake". */
+function SkillCheckPanel({ profile }: { profile: SkillProfile }) {
+  const checked = profile.languages.filter((l) => l.skillCheck);
+  const hasOldScore = profile.languages.some((l) => l.quizScore !== undefined && !l.skillCheck);
+  const retake = (
+    <Link href="/onboarding?retake=1" className={buttonClass("secondary", "sm")}>
+      <ListChecks className="size-3.5" /> {checked.length ? "Retake skill check" : "Take the skill check"}
+    </Link>
+  );
+
+  return (
+    <Panel title="Skill check" action={retake}>
+      {checked.length === 0 ? (
+        <p className="text-[13px] text-muted">
+          {hasOldScore
+            ? "Your level uses the old 5-question check. Take the new adaptive check (8 questions + 3 about open source) to see which topics you're strong in."
+            : "Take the adaptive skill check to see which topics you're strong in. About 5 minutes, no timer."}
+        </p>
+      ) : (
+        <div className="space-y-5">
+          {checked.map((l) => (
+            <div key={l.name}>
+              <div className="mb-2 flex items-center gap-3">
+                <LevelPlant level={l.level} size={44} />
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {l.name} · Level {l.level} {LEVEL_NAMES[l.level]}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {l.skillCheck!.correct} of {l.skillCheck!.total} correct · taken {new Date(l.skillCheck!.takenAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+              <TopicBreakdown check={l.skillCheck!} />
+            </div>
+          ))}
+          {profile.readiness && (
+            <div>
+              <h3 className="fc-label mb-2">Open source readiness</h3>
+              <ReadinessSummary readiness={profile.readiness} />
+            </div>
+          )}
+        </div>
+      )}
+    </Panel>
   );
 }
 

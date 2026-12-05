@@ -63,6 +63,7 @@ export function Explainer({
   level,
   language,
   answerLanguage = "en",
+  weakTopics = [],
 }: {
   owner: string;
   repo: string;
@@ -70,13 +71,15 @@ export function Explainer({
   level: number;
   language: string;
   answerLanguage?: string; // "en" or the profile's issue language
+  weakTopics?: string[]; // "needs practice" topics from the skill check, the AI goes slower on them
 }) {
   const [data, setData] = useState<{ key: string; result?: ExplainResponse; error?: string } | null>(null);
   const [run, setRun] = useState(0); // 0 = first load, >0 = regenerate
   const [autoRetried, setAutoRetried] = useState(false);
-  const key = `${owner}/${repo}#${number}:${level}:${answerLanguage}:${run}`;
-  // English answers keep the old key, so answers saved before this change are still used
-  const cacheKey = `explain:${owner}/${repo}#${number}:${level}${answerLanguage === "en" ? "" : `:${answerLanguage}`}`.toLowerCase();
+  const weakKey = weakTopics.join("|");
+  const key = `${owner}/${repo}#${number}:${level}:${answerLanguage}:${weakKey}:${run}`;
+  // English answers with no weak topics keep the old key, so answers saved before are still used
+  const cacheKey = `explain:${owner}/${repo}#${number}:${level}${answerLanguage === "en" ? "" : `:${answerLanguage}`}${weakKey ? `:${weakKey}` : ""}`.toLowerCase();
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +94,7 @@ export function Explainer({
     fetch("/api/ai/explain", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ owner, repo, number, level, language, answerLanguage, regenerate: run > 0 }),
+      body: JSON.stringify({ owner, repo, number, level, language, answerLanguage, weakTopics, regenerate: run > 0 }),
     })
       .then(async (r) => {
         const body = await r.json();

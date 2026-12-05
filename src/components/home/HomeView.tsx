@@ -13,7 +13,7 @@ import { saveIssue, unsaveIssue, useProfile, useSavedIssues } from "@/lib/profil
 import { useAiDifficulty } from "@/lib/useAiDifficulty";
 import { useRepoHealth } from "@/lib/useRepoHealth";
 import { FRIENDLY_MIN } from "@/lib/friendliness";
-import { fitsLevel } from "@/lib/levels";
+import { fitsLevel, weakTopics } from "@/lib/levels";
 import { estimateDifficulty } from "@/lib/difficulty";
 import { publishFeed } from "@/lib/feedStore";
 import { DOMAINS } from "@/lib/constants";
@@ -74,7 +74,7 @@ export function HomeView() {
   }, [issues]);
 
   // Rate only the issues shown here (answers are cached for 24h)
-  const ai = useAiDifficulty(issues ? issues.slice(0, 10) : NONE, level);
+  const ai = useAiDifficulty(issues ? issues.slice(0, 10) : NONE, level, weakTopics(main?.skillCheck));
   // Repo friendliness for the same 10 issues: friendly repos (60+) are shown first
   const health = useRepoHealth((issues ?? []).slice(0, 10).map((i) => `${i.owner}/${i.repo}`));
 
@@ -162,7 +162,7 @@ export function HomeView() {
                 <b className="font-semibold text-ink">{today.issue.owner}/{today.issue.repo}</b> · ★ {formatStars(today.issue.repoStars)} · updated {timeAgo(today.issue.updatedAt)}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {today.d && <DifficultyBadge info={today.d} />}
+                {today.d && <DifficultyBadge info={today.d} level={level} />}
                 {today.d && fitsLevel(today.d.level, level) && <FitsChip />}
                 <FriendlinessBadge repo={`${today.issue.owner}/${today.issue.repo}`} />
               </div>
